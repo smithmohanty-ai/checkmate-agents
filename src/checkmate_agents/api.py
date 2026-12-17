@@ -145,11 +145,18 @@ def make_handler(workdir: Path, static_dir: Path | None):
             m = _RUN.match(self.path)
             if not (m and m.group(2)):
                 return self._json(404, {"error": "not found"})
-            length = int(self.headers.get("Content-Length", "0") or 0)
+            try:
+                length = int(self.headers.get("Content-Length", "0") or 0)
+            except ValueError:
+                return self._json(400, {"error": "bad Content-Length"})
+            if not 0 <= length <= 64_000:
+                return self._json(413, {"error": "body too large"})
             try:
                 body = json.loads(self.rfile.read(length) or b"{}")
             except json.JSONDecodeError:
                 return self._json(400, {"error": "body must be JSON"})
+            if not isinstance(body, dict):
+                return self._json(400, {"error": "body must be a JSON object"})
             run_id, decision = m.group(1), body.get("decision")
             who = str(body.get("by") or "reviewer")[:80]
             with _LOCK:

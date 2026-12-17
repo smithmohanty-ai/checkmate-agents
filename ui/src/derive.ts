@@ -118,7 +118,7 @@ export function derive(bundle: Bundle, upTo: number): View {
         view.nodes[ownerId(t)] = "working";
         view.nodes[checkerId(t)] = "checking";
         setEdges(t, { assign: "idle", submit: "active", back: "idle" });
-        view.attempts[t].push({
+        (view.attempts[t] ??= []).push({
           attempt: e.attempt ?? 0,
           artifact: p.artifact,
           ownerUsage: u,
@@ -154,6 +154,7 @@ export function derive(bundle: Bundle, upTo: number): View {
         break;
       case "task_escalated":
         view.nodes[ownerId(t)] = "escalated";
+        view.nodes[checkerId(t)] = "escalated";
         setEdges(t, { back: "idle", up: "escalated" });
         break;
       case "awaiting_review":

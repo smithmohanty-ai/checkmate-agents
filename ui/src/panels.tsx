@@ -202,7 +202,7 @@ export function ReviewPanel({
   error: string | null;
 }) {
   const [note, setNote] = useState("");
-  const [who, setWho] = useState("Smith Mohanty");
+  const [who, setWho] = useState("");
   const ap = bundle.approval;
   const person = view.nodes[PERSON];
   const finalState = atEnd ? (ap?.state ?? "none") : null;
@@ -258,11 +258,12 @@ export function ReviewPanel({
             value={who}
             onChange={(e) => setWho(e.target.value)}
             aria-label="Reviewer name"
+            placeholder="Your name"
           />
           <div className="grid grid-cols-2 gap-2">
             <Button
               disabled={!canAct || person !== "waiting on you"}
-              onClick={() => onDecide({ decision: "approve", by: who })}
+              onClick={() => onDecide({ decision: "approve", by: who.trim() || "reviewer" })}
             >
               Approve
             </Button>

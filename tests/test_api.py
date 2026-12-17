@@ -60,7 +60,7 @@ def test_api_lists_runs_and_approves(server, ws):
 
 
 def test_api_rejects_unknown_decision_and_empty_note(server):
-    for body in ({"decision": "ship it"}, {"decision": "send_back", "note": " "}):
+    for body in ({"decision": "ship it"}, {"decision": "send_back", "note": " "}, [1]):
         with pytest.raises(urllib.error.HTTPError) as exc:
             _post(f"{server}/api/runs/run-0001/decision", body)
         assert exc.value.code == 400
