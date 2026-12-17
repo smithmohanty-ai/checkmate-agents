@@ -226,6 +226,41 @@ def cmd_log(args) -> int:
     return 0
 
 
+def cmd_export(args) -> int:
+    from checkmate_agents.api import bundle
+
+    ws = Workspace(args.workdir)
+    try:
+        data = bundle(ws, args.run, check_approval=not args.no_approval_check)
+    finally:
+        ws.close()
+    text = json.dumps(data, indent=2)
+    if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(text + "\n")
+        print(f"wrote {args.out} ({len(data['events'])} events)")
+    else:
+        print(text)
+    return 0
+
+
+def cmd_serve(args) -> int:
+    from checkmate_agents.api import serve
+
+    static = Path(args.static) if args.static else Path(__file__).parents[2] / "ui" / "dist"
+    server = serve(Path(args.workdir), args.port, static if static.is_dir() else None)
+    print(f"{PRODUCT_NAME} web view: http://127.0.0.1:{args.port}  (Ctrl-C to stop)")
+    if not static.is_dir():
+        print(amber("web view not built yet: run 'pnpm -C ui install && pnpm -C ui build'"))
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog=CLI_NAME, description=f"{PRODUCT_NAME}: {TAGLINE}")
     parser.add_argument("--workdir", default=".", help="folder holding .checkmate/ and runs/")
@@ -261,6 +296,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("run")
     p.add_argument("--full", action="store_true")
     p.set_defaults(func=cmd_log)
+
+    p = sub.add_parser("export", help="write a run as JSON for the replay view")
+    p.add_argument("run")
+    p.add_argument("--out", help="file to write (default: stdout)")
+    p.add_argument("--no-approval-check", action="store_true", help=argparse.SUPPRESS)
+    p.set_defaults(func=cmd_export)
+
+    p = sub.add_parser("serve", help="serve the web view and its API on localhost")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--static", help="folder with the built web view (default: ui/dist)")
+    p.set_defaults(func=cmd_serve)
     return parser
 
 
