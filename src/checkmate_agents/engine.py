@@ -8,6 +8,7 @@ escalates to the person. Every step is an event in the ledger.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
@@ -74,6 +75,14 @@ class Workspace:
 
     def new_run_id(self) -> str:
         return f"run-{len(self.ledger.runs()) + 1:04d}"
+
+
+def _rel(path: Path) -> str:
+    """Store paths relative to the working folder when possible, so logs stay portable."""
+    try:
+        return os.path.relpath(path)
+    except ValueError:
+        return str(path)
 
 
 def plan(charter: Charter, only: list[str] | None = None) -> list[Role]:
@@ -252,8 +261,8 @@ def start_run(ws: Workspace, scenario_path: str | Path, on_event=None) -> str:
             "run_started",
             {
                 "org": charter.org,
-                "scenario": str(scenario.root),
-                "charter": str(scenario.charter_path),
+                "scenario": _rel(scenario.root),
+                "charter": _rel(scenario.charter_path),
                 "charter_hash": sha256_text(scenario.charter_path.read_text()),
                 "brief": ws.store.put_text(scenario.brief),
                 "tasks": [r.name for r in roles],

@@ -72,6 +72,10 @@ def run_state(ledger: Ledger, run_id: str) -> RunState:
         elif e.kind == "approved":
             st.status = "approved"
             st.approval = {**p, "seq": e.seq, "ts": e.ts}
+        elif e.kind == "approval_voided":
+            st.status = "approval void"
+            if st.approval is not None:
+                st.approval = {**st.approval, "voided": p}
         elif e.kind == "sent_back_by_person":
             st.status = "running"
             st.approval = None

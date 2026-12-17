@@ -65,6 +65,14 @@ def test_unknown_dependency_rejected():
         parse_charter(data)
 
 
+@pytest.mark.parametrize("name", ["../escape.json", "sub/scope.json", "/abs.json", ".."])
+def test_artifact_must_be_a_bare_file_name(name):
+    data = base()
+    data["roles"][0]["artifact"] = name
+    with pytest.raises(CharterError, match="artifact"):
+        parse_charter(data)
+
+
 def test_unknown_field_rejected():
     data = base()
     data["roles"][0]["checker"]["can_write"] = True

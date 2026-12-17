@@ -2,7 +2,7 @@
 
 An agent organization where every output has one owner, one independent checker, and a person who signs.
 
-> Working name. The product name lives in one place, `src/checkmate_agents/brand.py`; see [Renaming](#renaming).
+> Working name. Display names live in one place, `src/checkmate_agents/brand.py`; see [Renaming](#renaming).
 
 ## The problem
 
@@ -19,11 +19,119 @@ Every step lands in an append-only, hash-chained ledger.
 ## Who it is for
 
 - Teams putting agents in front of customer-facing deliverables who need an audit trail, not a chat log.
-- Engineers who want a small, readable reference for owner/checker/approver patterns without adopting a framework.
+- Engineers who want a small, readable reference for owner, checker and approver patterns without adopting a framework.
 
-## Status
+## Run it in 3 commands
 
-Phase 1 (in progress): command-line demo on recorded model replies. No API keys needed.
+Needs Python 3.11+ and [uv](https://docs.astral.sh/uv/). No API keys: phase 1 runs on recorded model replies.
+
+```bash
+uv sync
+uv run checkmate run examples/fernhill-onboarding
+uv run checkmate review run-0001 --approve
+```
+
+Then edit any line of `runs/run-0001/packet/scope.json` and run:
+
+```bash
+uv run checkmate status run-0001     # approval: VOID
+uv run checkmate release run-0001    # release blocked
+```
+
+`scripts/demo.sh` walks the same steps with a pause before each, for recording.
+
+## What the demo shows
+
+The brief (`examples/fernhill-onboarding/brief.md`) is an invented supplier-onboarding use case for Fernhill Supply Co., a made-up distributor. The scope owner turns it into six requirements, each with an acceptance check.
+
+| Step | What happens                                                                                                                                                                     |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | The scope owner's first draft leaves **REQ-04** (flag duplicate tax IDs) without an acceptance check. This is the planted mistake.                                               |
+| 2    | The scope checker's deterministic traceability check catches it and sends it back, quoting the requirement. No model call is spent on a draft that fails a rule.                 |
+| 3    | The owner's second attempt adds AC-04. Deterministic checks pass, then the rubric from the other model family passes, with one non-blocking note.                                |
+| 4    | The person reviews the packet, cost and findings, and approves. The approval records the SHA-256 of `scope.json`, the ledger head, and a copy next to the packet.                |
+| 5    | Someone edits one line after approval. `status` reports VOID, the ledger records `approval_voided`, and `release` refuses. Restoring the old bytes does not revive the approval. |
+
+## How it works
+
+```
+brief ──► supervisor ──► task graph (from org.yaml)
+                           │
+                    ┌──────▼──────┐   send back (≤2)   ┌──────────────┐
+                    │ owner agent │ ◄───────────────── │ checker      │
+                    │ (family A)  │ ─────────────────► │ (family B,   │
+                    └─────────────┘     artifact       │  read-only)  │
+                                                       └──────┬───────┘
+                                       pass / escalate        │
+                                                       ┌──────▼───────┐
+                         approve · send back · stop ◄──│ person       │
+                                                       └──────────────┘
+           every step ──► append-only, hash-chained ledger (SQLite)
+```
+
+| Part           | File                                 | Notes                                                                                                                                                                                                                                |
+| -------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Charter        | `examples/org.yaml`, `charter.py`    | Owner, checker, tools, token budget and rework limit per role. A checker on the owner's model family is rejected unless overridden.                                                                                                  |
+| Supervisor     | `engine.py`                          | Orders tasks by dependency and assigns them. Never writes an artifact.                                                                                                                                                               |
+| Owners         | `engine.py`, `prompts/*_owner.md`    | One artifact each, with uncertainty flags for claims the brief does not support.                                                                                                                                                     |
+| Checkers       | `checker.py`, `prompts/*_checker.md` | Get the brief and artifact text only, never the store or ledger. Rules first (schema, traceability, unsupported numbers, reviewer-directed instructions in the brief), then a rubric. A provider failure escalates; it never passes. |
+| Ledger         | `ledger.py`                          | SQLite, append-only by trigger, each event hashed with the one before it. `checkmate verify` finds the first broken link.                                                                                                            |
+| Artifact store | `store.py`                           | Content-addressed by SHA-256; corrupted bytes are refused on read.                                                                                                                                                                   |
+| Human gate     | `gate.py`                            | Approval binds artifact hashes and the ledger head; the record is also written outside the database.                                                                                                                                 |
+| Models         | `models.py`                          | One `Model` protocol. Phase 1 uses a replay model that serves recorded replies from `replies/<agent>/attempt-<n>.json`.                                                                                                              |
+
+## Commands
+
+| Command                    | What it does                                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `checkmate run <scenario>` | Run a scenario folder (brief, charter, recorded replies) and print each step                         |
+| `checkmate review <run>`   | Show the packet, findings and cost; approve, send back with a note, or stop (interactive if no flag) |
+| `checkmate status <run>`   | Run status and whether the approval still holds (exit 1 when void)                                   |
+| `checkmate release <run>`  | Release an approved packet; blocked if the approval is void or the ledger fails verify               |
+| `checkmate verify`         | Check the ledger's hash chain                                                                        |
+| `checkmate log <run>`      | List a run's ledger events                                                                           |
+
+## Tests and eval cases
+
+```bash
+uv run pytest -q      # 33 tests, offline, no keys
+uv run ruff check .
+```
+
+Phase 1 cases from the eval set, all covered by tests:
+
+| Case   | What is checked                                          | Test                                                |
+| ------ | -------------------------------------------------------- | --------------------------------------------------- |
+| A10-01 | Charter with 3 owners and 3 checkers on 2 families loads | `test_example_charter_loads`                        |
+| A10-02 | Same-family checker rejected with the role name          | `test_same_family_checker_rejected_with_role_name`  |
+| A10-04 | Untraced requirement sent back with its exact id         | `test_planted_mistake_caught_sent_back_and_fixed`   |
+| A10-08 | Exactly two rework loops, then escalate                  | `test_rework_capped_at_two_then_escalates`          |
+| A10-11 | Approval records artifact hashes, approver and time      | `test_approval_records_hashes_and_ledger_head`      |
+| A10-12 | Edit after approval voids it and blocks release          | `test_edit_after_approval_voids_and_blocks_release` |
+| A10-18 | Replay gives the same packet bytes on 3 runs             | `test_replay_is_deterministic`                      |
+
+Also covered early: unsupported numbers (A10-06), instructions planted in the brief (A10-10, rule level only), person send-back with a note (A10-13), stop (A10-14), ledger tamper (A10-15) and checker outage (A10-17).
+
+## Known limits (phase 1)
+
+- Replies are recorded, so token counts, cost and latency in the demo are fixture values, not live measurements.
+- Only the scope task has an owner, a checker and recorded replies. Criteria and risk pairs are in the charter but not yet runnable.
+- Catch rate and false send-back rate need the 10-brief eval set (phase 3); one planted mistake proves the path, not the rate.
+- The ledger head is anchored in a file next to the packet, not signed. Someone who can rewrite both the database and that file can rewrite history.
+
+## Roadmap
+
+- **Phase 2:** a web view of the run: the org chart lights up per ledger event, node details, a review panel, and a replay that needs no keys.
+- **Phase 3:** two real model vendors on different families, a 10-brief eval set, owner plus checker against a single agent, and same-family against cross-family checkers.
+
+## Renaming
+
+Display names, the CLI name and the state folder are in `src/checkmate_agents/brand.py`. To rename the product, change that file, `[project] name` and `[project.scripts]` in `pyproject.toml`, and this README's title.
+
+## Repo rules
+
+- Synthetic data only. Fernhill Supply Co. is invented.
+- Run `scripts/install-hooks.sh` once after cloning. The `commit-msg` hook rejects co-author trailers and "generated with" lines; extra blocked terms can go in `.git/info/blocked-terms`, which is never committed.
 
 ## License
 

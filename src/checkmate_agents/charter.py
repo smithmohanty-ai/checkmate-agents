@@ -32,7 +32,10 @@ class Role(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=1)
-    artifact: str = Field(min_length=1, description="File name of the artifact this role owns")
+    artifact: str = Field(
+        pattern=r"^[A-Za-z0-9_-][A-Za-z0-9._-]*$",
+        description="Bare file name of the artifact this role owns (no folders)",
+    )
     depends_on: list[str] = Field(default_factory=list)
     owner: AgentRef
     checker: AgentRef

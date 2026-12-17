@@ -1,0 +1,278 @@
+"""Command line: run, review, status, release, verify, log."""
+
+from __future__ import annotations
+
+import argparse
+import getpass
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from checkmate_agents.brand import CLI_NAME, PRODUCT_NAME, TAGLINE
+from checkmate_agents.charter import CharterError
+from checkmate_agents.engine import RunError, Workspace, start_run
+from checkmate_agents.gate import GateError, approval_status, approve, release, send_back, stop
+from checkmate_agents.ledger import Event
+from checkmate_agents.models import ReplayMissing
+from checkmate_agents.state import run_state
+
+_COLOR = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+
+
+def _c(code: str, text: str) -> str:
+    return f"\033[{code}m{text}\033[0m" if _COLOR else text
+
+
+def red(t: str) -> str:
+    return _c("1;31", t)
+
+
+def green(t: str) -> str:
+    return _c("1;32", t)
+
+
+def amber(t: str) -> str:
+    return _c("1;33", t)
+
+
+def dim(t: str) -> str:
+    return _c("2", t)
+
+
+def bold(t: str) -> str:
+    return _c("1", t)
+
+
+def _who(explicit: str | None) -> str:
+    if explicit:
+        return explicit
+    try:
+        name = subprocess.run(
+            ["git", "config", "user.name"], capture_output=True, text=True, check=False
+        ).stdout.strip()
+    except OSError:
+        name = ""
+    return name or getpass.getuser()
+
+
+def _money(x: float) -> str:
+    return f"${x:.4f}"
+
+
+def _usage(p: dict) -> str:
+    if "input_tokens" not in p:
+        return ""
+    return dim(
+        f"  ({p['input_tokens']:,} in / {p['output_tokens']:,} out, "
+        f"{_money(p['cost_usd'])}, {p['latency_ms'] / 1000:.1f}s)"
+    )
+
+
+def print_event(e: Event) -> None:
+    p, tag = e.payload, f"{e.task or '':<6}"
+    if e.kind == "run_started":
+        print(bold(f"{e.run_id}") + f"  org {p['org']}  tasks: {', '.join(p['tasks'])}")
+    elif e.kind == "task_assigned":
+        print(f"  supervisor  assigned {e.task}: owner {p['owner']}, checker {p['checker']}")
+    elif e.kind == "owner_submitted":
+        print(
+            f"  {tag} attempt {e.attempt}  {p['agent']} submitted {p['artifact'][:12]}" + _usage(p)
+        )
+    elif e.kind == "checker_verdict":
+        verdict = p["verdict"].upper().replace("_", " ")
+        colored = green(verdict) if p["verdict"] == "pass" else red(verdict)
+        print(f"  {tag} attempt {e.attempt}  {p['agent']} {colored} ({p['stage']})" + _usage(p))
+        for f in p["findings"]:
+            mark = red("✗") if f["blocking"] else amber("•")
+            print(f"           {mark} {f['code']}: {f['detail']}")
+    elif e.kind == "task_sent_back":
+        print(amber(f"  {tag} sent back to owner (rework loop {p['rework_loop']})"))
+    elif e.kind == "task_passed":
+        print(green(f"  {tag} passed"))
+    elif e.kind == "task_escalated":
+        print(red(f"  {tag} escalated to the person: {p['reason']}"))
+    elif e.kind == "awaiting_review":
+        for name in p["packet"]:
+            print(f"  packet ready: runs/{e.run_id}/packet/{name}")
+
+
+def cmd_run(args) -> int:
+    ws = Workspace(args.workdir)
+    try:
+        run_id = start_run(ws, args.scenario, on_event=print_event)
+    finally:
+        ws.close()
+    print(f"\nnext: {CLI_NAME} review {run_id}")
+    return 0
+
+
+def _show_packet(ws: Workspace, run_id: str) -> None:
+    st = run_state(ws.ledger, run_id)
+    print(bold(f"{run_id}") + f"  status: {st.status}")
+    print(f"{'task':<10}{'status':<12}{'attempts':<10}{'checker':<10}artifact")
+    for name, t in st.tasks.items():
+        checker = green(f"{'passed':<10}") if t.checker_passed else red(f"{'not passed':<10}")
+        art = (t.artifact or "-")[:12]
+        print(f"{name:<10}{t.status:<12}{t.attempts:<10}{checker}{art}")
+        for f in t.last_findings:
+            print(dim(f"          last check: {f['code']}: {f['detail']}"))
+    print(
+        f"cost: {_money(st.cost_usd)} over {st.model_calls} model calls, "
+        f"{st.input_tokens + st.output_tokens:,} tokens, {st.latency_ms / 1000:.1f}s model time"
+    )
+    print(f"packet: {os.path.relpath(ws.packet_dir(run_id))}")
+
+
+def cmd_review(args) -> int:
+    ws = Workspace(args.workdir)
+    who = _who(args.as_)
+    try:
+        _show_packet(ws, args.run)
+        decision = (
+            "approve"
+            if args.approve
+            else "send_back"
+            if args.send_back
+            else "stop"
+            if args.stop
+            else None
+        )
+        note = args.send_back
+        if decision is None:
+            answer = input("\n[a]pprove, [s]end back, s[t]op, [q]uit: ").strip().lower()
+            decision = {"a": "approve", "s": "send_back", "t": "stop"}.get(answer[:1])
+            if decision == "send_back":
+                note = input("note for the owner: ").strip()
+            if decision is None:
+                print("no decision recorded")
+                return 0
+        if decision == "approve":
+            rec = approve(ws, args.run, who)
+            print(green(f"\nAPPROVED by {who}"))
+            for name, digest in rec["artifacts"].items():
+                print(f"  {name}  sha256 {digest}")
+            print(
+                dim(f"  ledger head #{rec['ledger_head']['seq']} {rec['ledger_head']['hash'][:16]}")
+            )
+            print(dim(f"  approval record: runs/{args.run}/approval.json"))
+        elif decision == "send_back":
+            print(amber(f"\nSENT BACK by {who}: {note}"))
+            outcome = send_back(ws, args.run, args.task, note, who, on_event=print_event)
+            print(f"task {args.task}: {outcome}")
+        else:
+            stop(ws, args.run, who, args.reason or "")
+            print(red(f"\nSTOPPED by {who}. No further model calls for {args.run}."))
+    finally:
+        ws.close()
+    return 0
+
+
+def cmd_status(args) -> int:
+    ws = Workspace(args.workdir)
+    try:
+        status = approval_status(ws, args.run)
+        _show_packet(ws, args.run)
+        if status.state == "valid":
+            a = status.approval or {}
+            print(green("approval: VALID") + f"  by {a.get('approver')}")
+            return 0
+        if status.state == "void":
+            print(red("approval: VOID") + f"  {status.reason}")
+            print(red("release is blocked until the packet is re-checked and approved again"))
+            return 1
+        print(amber("approval: none yet"))
+        return 0
+    finally:
+        ws.close()
+
+
+def cmd_release(args) -> int:
+    ws = Workspace(args.workdir)
+    try:
+        rec = release(ws, args.run)
+        print(green(f"RELEASED {args.run}"))
+        for name, digest in rec["artifacts"].items():
+            print(f"  {name}  sha256 {digest}")
+        return 0
+    finally:
+        ws.close()
+
+
+def cmd_verify(args) -> int:
+    ws = Workspace(args.workdir)
+    try:
+        result = ws.ledger.verify()
+    finally:
+        ws.close()
+    if result.ok:
+        print(green(f"ledger OK: {result.events_checked} events, hash chain intact"))
+        return 0
+    print(red(f"ledger FAILED at event {result.bad_seq}: {result.reason}"))
+    return 1
+
+
+def cmd_log(args) -> int:
+    ws = Workspace(args.workdir)
+    try:
+        for e in ws.ledger.events(args.run):
+            payload = json.dumps(e.payload, sort_keys=True)
+            if len(payload) > 110 and not args.full:
+                payload = payload[:107] + "..."
+            print(f"#{e.seq:<4}{e.kind:<20}{(e.task or ''):<8}{payload}")
+    finally:
+        ws.close()
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog=CLI_NAME, description=f"{PRODUCT_NAME}: {TAGLINE}")
+    parser.add_argument("--workdir", default=".", help="folder holding .checkmate/ and runs/")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("run", help="run a scenario folder (brief, charter, recorded replies)")
+    p.add_argument("scenario", type=Path)
+    p.set_defaults(func=cmd_run)
+
+    p = sub.add_parser("review", help="show the packet and approve, send back or stop")
+    p.add_argument("run")
+    g = p.add_mutually_exclusive_group()
+    g.add_argument("--approve", action="store_true")
+    g.add_argument("--send-back", metavar="NOTE")
+    g.add_argument("--stop", action="store_true")
+    p.add_argument("--task", default="scope", help="task to send back (default: scope)")
+    p.add_argument("--reason", help="reason for stopping")
+    p.add_argument("--as", dest="as_", metavar="NAME", help="approver name (default: git user)")
+    p.set_defaults(func=cmd_review)
+
+    p = sub.add_parser("status", help="run status and whether the approval still holds")
+    p.add_argument("run")
+    p.set_defaults(func=cmd_status)
+
+    p = sub.add_parser("release", help="release an approved packet; blocked if approval is void")
+    p.add_argument("run")
+    p.set_defaults(func=cmd_release)
+
+    p = sub.add_parser("verify", help="check the ledger's hash chain")
+    p.set_defaults(func=cmd_verify)
+
+    p = sub.add_parser("log", help="list a run's ledger events")
+    p.add_argument("run")
+    p.add_argument("--full", action="store_true")
+    p.set_defaults(func=cmd_log)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return args.func(args)
+    except (GateError, RunError, CharterError, ReplayMissing, KeyError) as exc:
+        msg = exc.args[0] if isinstance(exc, KeyError) and exc.args else str(exc)
+        print(red(f"error: {msg}"), file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
