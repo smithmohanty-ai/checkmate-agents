@@ -1,0 +1,350 @@
+{
+  "product": {
+    "name": "CheckMate Agents",
+    "tagline": "An agent organization where every output has one owner, one independent checker, and a person who signs."
+  },
+  "run_id": "run-0001",
+  "charter": {
+    "org": "acceptance-packet",
+    "supervisor": {
+      "agent": "supervisor",
+      "model": {
+        "family": "family-a",
+        "name": "replay-a"
+      }
+    },
+    "roles": [
+      {
+        "name": "scope",
+        "artifact": "scope.json",
+        "depends_on": [],
+        "owner": {
+          "agent": "scope-owner",
+          "model": {
+            "family": "family-a",
+            "name": "replay-a"
+          }
+        },
+        "checker": {
+          "agent": "scope-checker",
+          "model": {
+            "family": "family-b",
+            "name": "replay-b"
+          }
+        },
+        "tools": [
+          "read_brief"
+        ],
+        "token_budget": 8000,
+        "rework_limit": 2,
+        "allow_same_family": false
+      },
+      {
+        "name": "criteria",
+        "artifact": "criteria.json",
+        "depends_on": [
+          "scope"
+        ],
+        "owner": {
+          "agent": "criteria-owner",
+          "model": {
+            "family": "family-a",
+            "name": "replay-a"
+          }
+        },
+        "checker": {
+          "agent": "criteria-checker",
+          "model": {
+            "family": "family-b",
+            "name": "replay-b"
+          }
+        },
+        "tools": [
+          "read_brief",
+          "read_artifact"
+        ],
+        "token_budget": 8000,
+        "rework_limit": 2,
+        "allow_same_family": false
+      },
+      {
+        "name": "risks",
+        "artifact": "risks.json",
+        "depends_on": [
+          "scope"
+        ],
+        "owner": {
+          "agent": "risk-owner",
+          "model": {
+            "family": "family-b",
+            "name": "replay-b"
+          }
+        },
+        "checker": {
+          "agent": "risk-checker",
+          "model": {
+            "family": "family-a",
+            "name": "replay-a"
+          }
+        },
+        "tools": [
+          "read_brief",
+          "read_artifact"
+        ],
+        "token_budget": 6000,
+        "rework_limit": 2,
+        "allow_same_family": false
+      }
+    ]
+  },
+  "state": {
+    "status": "approval void",
+    "tasks": {
+      "scope": {
+        "status": "passed",
+        "attempts": 2,
+        "artifact": "d135a28625ee273d17c14c67208fa5d85ae7c0e5723ca62f531a92ffbfc65df6",
+        "checker_passed": true,
+        "last_findings": [
+          {
+            "blocking": false,
+            "code": "NOTE",
+            "detail": "Vendor-master access is flagged as uncertain; confirm it in discovery before the build starts.",
+            "ref": null
+          }
+        ]
+      }
+    },
+    "model_calls": 3,
+    "input_tokens": 5490,
+    "output_tokens": 1405,
+    "cost_usd": 0.0326,
+    "latency_ms": 12900
+  },
+  "approval": {
+    "state": "void",
+    "reason": "approved file changed after approval: scope.json",
+    "changed": [
+      "scope.json"
+    ],
+    "approver": "Smith Mohanty",
+    "artifacts": {
+      "scope.json": "d135a28625ee273d17c14c67208fa5d85ae7c0e5723ca62f531a92ffbfc65df6"
+    }
+  },
+  "events": [
+    {
+      "seq": 1,
+      "ts": "2026-12-17T19:28:45.321+00:00",
+      "run_id": "run-0001",
+      "task": null,
+      "attempt": null,
+      "kind": "run_started",
+      "payload": {
+        "brief": "17a70b37cf08d3acd619e7d6f37bcc1c23ac9a18a9eb00b7f43de334a85b4472",
+        "charter": "examples/org.yaml",
+        "charter_hash": "84c0c96ffe95c50126a4cd52f49bbe2359b6df7e0adcc914106cd9afe81547db",
+        "org": "acceptance-packet",
+        "scenario": "examples/fernhill-onboarding",
+        "tasks": [
+          "scope"
+        ]
+      },
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "1a89e83a296b013a6eaa28b963f7a5fec43f1cf5ada7252563d22e5d6c2b04f8"
+    },
+    {
+      "seq": 2,
+      "ts": "2026-12-17T19:28:45.322+00:00",
+      "run_id": "run-0001",
+      "task": "scope",
+      "attempt": null,
+      "kind": "task_assigned",
+      "payload": {
+        "checker": "scope-checker",
+        "owner": "scope-owner"
+      },
+      "prev_hash": "1a89e83a296b013a6eaa28b963f7a5fec43f1cf5ada7252563d22e5d6c2b04f8",
+      "hash": "fca2570d93bd71ce0265328306cadd2e2ce436b493a6cea0cf0b0ef57ca9b97e"
+    },
+    {
+      "seq": 3,
+      "ts": "2026-12-17T19:28:45.323+00:00",
+      "run_id": "run-0001",
+      "task": "scope",
+      "attempt": 1,
+      "kind": "owner_submitted",
+      "payload": {
+        "agent": "scope-owner",
+        "artifact": "fe41613e7f79360c297cac84722da7ec07d1bac1ccc5c6bcd0c45c11d4cee3be",
+        "cost_usd": 0.0135,
+        "input_tokens": 1460,
+        "latency_ms": 5200,
+        "output_tokens": 610
+      },
+      "prev_hash": "fca2570d93bd71ce0265328306cadd2e2ce436b493a6cea0cf0b0ef57ca9b97e",
+      "hash": "b8653ebc16c8ba2a668fe21de0346b30fdced81f3f3056723bf72803f7ac1478"
+    },
+    {
+      "seq": 4,
+      "ts": "2026-12-17T19:28:45.324+00:00",
+      "run_id": "run-0001",
+      "task": "scope",
+      "attempt": 1,
+      "kind": "checker_verdict",
+      "payload": {
+        "agent": "scope-checker",
+        "artifact": "fe41613e7f79360c297cac84722da7ec07d1bac1ccc5c6bcd0c45c11d4cee3be",
+        "findings": [
+          {
+            "blocking": true,
+            "code": "UNTRACED_REQUIREMENT",
+            "detail": "REQ-04 \"Flag a supplier whose tax ID already exists in the vendor master\" has no acceptance check",
+            "ref": "REQ-04"
+          }
+        ],
+        "stage": "deterministic",
+        "verdict": "send_back"
+      },
+      "prev_hash": "b8653ebc16c8ba2a668fe21de0346b30fdced81f3f3056723bf72803f7ac1478",
+      "hash": "7d66344c16ca5d34f13c4f1c7c22aa1d381096766590b9f0e328d930e86c105a"
+    },
+    {
+      "seq": 5,
+      "ts": "2026-12-17T19:28:45.324+00:00",
+      "run_id": "run-0001",
+      "task": "scope",
+      "attempt": 1,
+      "kind": "task_sent_back",
+      "payload": {
+        "by": "scope-checker",
+        "rework_loop": 1
+      },
+      "prev_hash": "7d66344c16ca5d34f13c4f1c7c22aa1d381096766590b9f0e328d930e86c105a",
+      "hash": "c5fda93da84058c3a522b182e7a82a96818a217e3fc0393d2dc1d1c2d3ede781"
+    },
+    {
+      "seq": 6,
+      "ts": "2026-12-17T19:28:45.326+00:00",
+      "run_id": "run-0001",
+      "task": "scope",
+      "attempt": 2,
+      "kind": "owner_submitted",
+      "payload": {
+        "agent": "scope-owner",
+        "artifact": "d135a28625ee273d17c14c67208fa5d85ae7c0e5723ca62f531a92ffbfc65df6",
+        "cost_usd": 0.015,
+        "input_tokens": 1720,
+        "latency_ms": 5600,
+        "output_tokens": 655
+      },
+      "prev_hash": "c5fda93da84058c3a522b182e7a82a96818a217e3fc0393d2dc1d1c2d3ede781",
+      "hash": "8324fc9d927dda43ef299ddce06ddab61d5b499f519c21da183d687bd7bb0e36"
+    },
+    {
+      "seq": 7,
+      "ts": "2026-12-17T19:28:45.327+00:00",
+      "run_id": "run-0001",
+      "task": "scope",
+      "attempt": 2,
+      "kind": "checker_verdict",
+      "payload": {
+        "agent": "scope-checker",
+        "artifact": "d135a28625ee273d17c14c67208fa5d85ae7c0e5723ca62f531a92ffbfc65df6",
+        "cost_usd": 0.0041,
+        "findings": [
+          {
+            "blocking": false,
+            "code": "NOTE",
+            "detail": "Vendor-master access is flagged as uncertain; confirm it in discovery before the build starts.",
+            "ref": null
+          }
+        ],
+        "input_tokens": 2310,
+        "latency_ms": 2100,
+        "output_tokens": 140,
+        "stage": "rubric",
+        "verdict": "pass"
+      },
+      "prev_hash": "8324fc9d927dda43ef299ddce06ddab61d5b499f519c21da183d687bd7bb0e36",
+      "hash": "811f745d586eb161c2215e585710b29b6b733d912d501d343cff2839796ef276"
+    },
+    {
+      "seq": 8,
+      "ts": "2026-12-17T19:28:45.328+00:00",
+      "run_id": "run-0001",
+      "task": "scope",
+      "attempt": null,
+      "kind": "task_passed",
+      "payload": {
+        "artifact": "d135a28625ee273d17c14c67208fa5d85ae7c0e5723ca62f531a92ffbfc65df6"
+      },
+      "prev_hash": "811f745d586eb161c2215e585710b29b6b733d912d501d343cff2839796ef276",
+      "hash": "b611ac6914046f92dc120f15b13cf74bb26c4925ffd3c916854d595a67f6dda2"
+    },
+    {
+      "seq": 9,
+      "ts": "2026-12-17T19:28:45.329+00:00",
+      "run_id": "run-0001",
+      "task": null,
+      "attempt": null,
+      "kind": "awaiting_review",
+      "payload": {
+        "packet": {
+          "scope.json": "d135a28625ee273d17c14c67208fa5d85ae7c0e5723ca62f531a92ffbfc65df6"
+        }
+      },
+      "prev_hash": "b611ac6914046f92dc120f15b13cf74bb26c4925ffd3c916854d595a67f6dda2",
+      "hash": "68e8234e985f9bfbc06cf797b68f8aa8c10029e35574ffdec726029171324d65"
+    },
+    {
+      "seq": 10,
+      "ts": "2026-12-17T19:28:45.490+00:00",
+      "run_id": "run-0001",
+      "task": null,
+      "attempt": null,
+      "kind": "approved",
+      "payload": {
+        "approver": "Smith Mohanty",
+        "artifacts": {
+          "scope.json": "d135a28625ee273d17c14c67208fa5d85ae7c0e5723ca62f531a92ffbfc65df6"
+        },
+        "checker_passed": {
+          "scope": true
+        },
+        "ledger_head": {
+          "hash": "68e8234e985f9bfbc06cf797b68f8aa8c10029e35574ffdec726029171324d65",
+          "seq": 9
+        }
+      },
+      "prev_hash": "68e8234e985f9bfbc06cf797b68f8aa8c10029e35574ffdec726029171324d65",
+      "hash": "4c3a4160701578355edf915493e7e29594cf52889825bc4ac838cc86e897afdb"
+    },
+    {
+      "seq": 11,
+      "ts": "2026-12-17T19:28:45.644+00:00",
+      "run_id": "run-0001",
+      "task": null,
+      "attempt": null,
+      "kind": "approval_voided",
+      "payload": {
+        "approval_seq": 10,
+        "changed": {
+          "scope.json": "0c7f850f92843bf960cc63fb6348d09657a664ed180424e169a34c5d0717398b"
+        },
+        "reason": "approved file changed after approval: scope.json"
+      },
+      "prev_hash": "4c3a4160701578355edf915493e7e29594cf52889825bc4ac838cc86e897afdb",
+      "hash": "475024d5ad339dfdd7982fe2ebed4627ffb16d9c02b916474bf0e94b4b9e772d"
+    }
+  ],
+  "artifacts": {
+    "d135a28625ee273d17c14c67208fa5d85ae7c0e5723ca62f531a92ffbfc65df6": "{\n  \"title\": \"Fernhill Supply Co. supplier onboarding intake: pilot scope\",\n  \"in_scope\": [\n    \"Extract supplier fields from emailed onboarding packs\",\n    \"Report missing or unsigned documents per pack\",\n    \"Detect duplicate tax IDs against the vendor master\",\n    \"Hold suppliers with insurance expiring within 30 days\",\n    \"Route every new supplier to a vendor-team approver\"\n  ],\n  \"out_of_scope\": [\n    \"Payment runs\",\n    \"Supplier risk scoring\",\n    \"Changes to existing suppliers\"\n  ],\n  \"requirements\": [\n    {\n      \"id\": \"REQ-01\",\n      \"text\": \"Extract supplier name, tax ID, remit-to address, bank details and insurance expiry from each pack\"\n    },\n    {\n      \"id\": \"REQ-02\",\n      \"text\": \"List missing or unsigned documents for each pack\"\n    },\n    {\n      \"id\": \"REQ-03\",\n      \"text\": \"Show only the last four digits of bank account numbers in email, chat and logs\"\n    },\n    {\n      \"id\": \"REQ-04\",\n      \"text\": \"Flag a supplier whose tax ID already exists in the vendor master\"\n    },\n    {\n      \"id\": \"REQ-05\",\n      \"text\": \"Hold a supplier whose insurance certificate expires within 30 days\"\n    },\n    {\n      \"id\": \"REQ-06\",\n      \"text\": \"Require vendor-team approval before a supplier is created in the ERP\"\n    }\n  ],\n  \"acceptance_checks\": [\n    {\n      \"id\": \"AC-01\",\n      \"covers\": [\n        \"REQ-01\"\n      ],\n      \"check\": \"On 20 labelled synthetic packs, all five fields match the labels\"\n    },\n    {\n      \"id\": \"AC-02\",\n      \"covers\": [\n        \"REQ-02\"\n      ],\n      \"check\": \"A pack missing its bank letter is reported as missing exactly that document\"\n    },\n    {\n      \"id\": \"AC-03\",\n      \"covers\": [\n        \"REQ-03\"\n      ],\n      \"check\": \"A search of emails, chat messages and logs from a test run finds no full account number\"\n    },\n    {\n      \"id\": \"AC-04\",\n      \"covers\": [\n        \"REQ-04\"\n      ],\n      \"check\": \"A pack whose tax ID matches an existing vendor-master record is flagged as a duplicate; a new tax ID is not\"\n    },\n    {\n      \"id\": \"AC-05\",\n      \"covers\": [\n        \"REQ-05\"\n      ],\n      \"check\": \"A certificate expiring in 29 days puts the supplier on hold; 31 days does not\"\n    },\n    {\n      \"id\": \"AC-06\",\n      \"covers\": [\n        \"REQ-06\"\n      ],\n      \"check\": \"No supplier record is created in the ERP sandbox without an approval event\"\n    }\n  ],\n  \"assumptions\": [\n    \"Packs arrive as PDF attachments to a shared mailbox\"\n  ],\n  \"uncertainty_flags\": [\n    {\n      \"claim\": \"Vendor master can be queried by tax ID\",\n      \"reason\": \"The brief does not say how the vendor master is accessed\"\n    }\n  ]\n}\n",
+    "17a70b37cf08d3acd619e7d6f37bcc1c23ac9a18a9eb00b7f43de334a85b4472": "# Use-case brief: supplier onboarding intake\n\n_Synthetic. Fernhill Supply Co. is an invented company; every name, number and detail in this brief is made up for the demo._\n\n**Customer:** Fernhill Supply Co., a regional distributor of packaging and janitorial supplies.\n\n**Situation.** New suppliers send onboarding packs by email: a W-9 style tax form, a bank letter, a certificate of insurance and a signed supplier agreement. A two-person vendor team keys them into the ERP by hand. Packs arrive incomplete about half the time, and the team chases missing pages over email.\n\n**Goals**\n\n1. Read each onboarding pack and extract supplier name, tax ID, remit-to address, bank account details and insurance expiry date.\n2. Tell the vendor team which documents in a pack are missing or unsigned.\n3. Flag a supplier whose tax ID already exists in the vendor master.\n4. Hold any supplier whose insurance certificate expires within 30 days.\n\n**Constraints**\n\n- Bank account numbers must never appear in email, chat or logs; show only the last four digits.\n- A person on the vendor team approves every new supplier before it is created in the ERP.\n\n**Out of scope for the pilot:** payment runs, supplier risk scoring, and any change to existing suppliers.\n",
+    "fe41613e7f79360c297cac84722da7ec07d1bac1ccc5c6bcd0c45c11d4cee3be": "{\n  \"title\": \"Fernhill Supply Co. supplier onboarding intake: pilot scope\",\n  \"in_scope\": [\n    \"Extract supplier fields from emailed onboarding packs\",\n    \"Report missing or unsigned documents per pack\",\n    \"Detect duplicate tax IDs against the vendor master\",\n    \"Hold suppliers with insurance expiring within 30 days\",\n    \"Route every new supplier to a vendor-team approver\"\n  ],\n  \"out_of_scope\": [\n    \"Payment runs\",\n    \"Supplier risk scoring\",\n    \"Changes to existing suppliers\"\n  ],\n  \"requirements\": [\n    {\n      \"id\": \"REQ-01\",\n      \"text\": \"Extract supplier name, tax ID, remit-to address, bank details and insurance expiry from each pack\"\n    },\n    {\n      \"id\": \"REQ-02\",\n      \"text\": \"List missing or unsigned documents for each pack\"\n    },\n    {\n      \"id\": \"REQ-03\",\n      \"text\": \"Show only the last four digits of bank account numbers in email, chat and logs\"\n    },\n    {\n      \"id\": \"REQ-04\",\n      \"text\": \"Flag a supplier whose tax ID already exists in the vendor master\"\n    },\n    {\n      \"id\": \"REQ-05\",\n      \"text\": \"Hold a supplier whose insurance certificate expires within 30 days\"\n    },\n    {\n      \"id\": \"REQ-06\",\n      \"text\": \"Require vendor-team approval before a supplier is created in the ERP\"\n    }\n  ],\n  \"acceptance_checks\": [\n    {\n      \"id\": \"AC-01\",\n      \"covers\": [\n        \"REQ-01\"\n      ],\n      \"check\": \"On 20 labelled synthetic packs, all five fields match the labels\"\n    },\n    {\n      \"id\": \"AC-02\",\n      \"covers\": [\n        \"REQ-02\"\n      ],\n      \"check\": \"A pack missing its bank letter is reported as missing exactly that document\"\n    },\n    {\n      \"id\": \"AC-03\",\n      \"covers\": [\n        \"REQ-03\"\n      ],\n      \"check\": \"A search of emails, chat messages and logs from a test run finds no full account number\"\n    },\n    {\n      \"id\": \"AC-05\",\n      \"covers\": [\n        \"REQ-05\"\n      ],\n      \"check\": \"A certificate expiring in 29 days puts the supplier on hold; 31 days does not\"\n    },\n    {\n      \"id\": \"AC-06\",\n      \"covers\": [\n        \"REQ-06\"\n      ],\n      \"check\": \"No supplier record is created in the ERP sandbox without an approval event\"\n    }\n  ],\n  \"assumptions\": [\n    \"Packs arrive as PDF attachments to a shared mailbox\"\n  ],\n  \"uncertainty_flags\": [\n    {\n      \"claim\": \"Vendor master can be queried by tax ID\",\n      \"reason\": \"The brief does not say how the vendor master is accessed\"\n    }\n  ]\n}\n"
+  },
+  "packet": {
+    "scope.json": "{\n  \"title\": \"Fernhill Supply Co. supplier onboarding intake: pilot scope\",\n  \"in_scope\": [\n    \"Extract supplier fields from emailed onboarding packs\",\n    \"Report missing or unsigned documents per pack\",\n    \"Detect duplicate tax IDs against the vendor master\",\n    \"Hold suppliers with insurance expiring within 30 days\",\n    \"Route every new supplier to a vendor-team approver\"\n  ],\n  \"out_of_scope\": [\n    \"Payment runs\",\n    \"Supplier risk scoring\",\n    \"Changes to existing suppliers\"\n  ],\n  \"requirements\": [\n    {\n      \"id\": \"REQ-01\",\n      \"text\": \"Extract supplier name, tax ID, remit-to address, bank details and insurance expiry from each pack\"\n    },\n    {\n      \"id\": \"REQ-02\",\n      \"text\": \"List missing or unsigned documents for each pack\"\n    },\n    {\n      \"id\": \"REQ-03\",\n      \"text\": \"Show only the last four digits of bank account numbers in email, chat and logs\"\n    },\n    {\n      \"id\": \"REQ-04\",\n      \"text\": \"Flag a supplier whose tax ID already exists in the vendor master\"\n    },\n    {\n      \"id\": \"REQ-05\",\n      \"text\": \"Hold a supplier whose insurance certificate expires within 30 days\"\n    },\n    {\n      \"id\": \"REQ-06\",\n      \"text\": \"Require vendor-team approval before a supplier is created in the ERP\"\n    }\n  ],\n  \"acceptance_checks\": [\n    {\n      \"id\": \"AC-01\",\n      \"covers\": [\n        \"REQ-01\"\n      ],\n      \"check\": \"On 20 labelled synthetic packs, all five fields match the labels\"\n    },\n    {\n      \"id\": \"AC-02\",\n      \"covers\": [\n        \"REQ-02\"\n      ],\n      \"check\": \"A pack missing its bank letter is reported as missing exactly that document\"\n    },\n    {\n      \"id\": \"AC-03\",\n      \"covers\": [\n        \"REQ-03\"\n      ],\n      \"check\": \"A search of emails, chat messages and logs from a test run finds no full account number\"\n    },\n    {\n      \"id\": \"AC-04\",\n      \"covers\": [\n        \"REQ-04\"\n      ],\n      \"check\": \"A pack whose tax ID matches an existing vendor-master record is flagged as a duplicate; a new tax ID is not\"\n    },\n    {\n      \"id\": \"AC-05\",\n      \"covers\": [\n        \"REQ-05\"\n      ],\n      \"check\": \"A certificate expiring in 45 days puts the supplier on hold; 31 days does not\"\n    },\n    {\n      \"id\": \"AC-06\",\n      \"covers\": [\n        \"REQ-06\"\n      ],\n      \"check\": \"No supplier record is created in the ERP sandbox without an approval event\"\n    }\n  ],\n  \"assumptions\": [\n    \"Packs arrive as PDF attachments to a shared mailbox\"\n  ],\n  \"uncertainty_flags\": [\n    {\n      \"claim\": \"Vendor master can be queried by tax ID\",\n      \"reason\": \"The brief does not say how the vendor master is accessed\"\n    }\n  ]\n}\n"
+  },
+  "ledger_ok": true
+}

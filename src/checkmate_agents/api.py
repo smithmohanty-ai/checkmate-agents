@@ -40,6 +40,13 @@ def bundle(ws: Workspace, run_id: str, *, check_approval: bool = True) -> dict:
         state = run_state(ws.ledger, run_id)  # a void may have just been recorded
     events = ws.ledger.events(run_id)
     hashes = {e.payload["artifact"] for e in events if "artifact" in e.payload}
+    hashes |= {e.payload["brief"] for e in events if "brief" in e.payload}
+    folder = ws.packet_dir(run_id)
+    packet = (
+        {f.name: f.read_text() for f in sorted(folder.iterdir()) if f.is_file()}
+        if folder.is_dir()
+        else {}
+    )
     artifacts = {h: ws.store.get_text(h) for h in hashes if ws.store.has(h)}
     return {
         "product": {"name": PRODUCT_NAME, "tagline": TAGLINE},
@@ -65,6 +72,7 @@ def bundle(ws: Workspace, run_id: str, *, check_approval: bool = True) -> dict:
         },
         "events": [asdict(e) for e in events],
         "artifacts": artifacts,
+        "packet": packet,
         "ledger_ok": ws.ledger.verify().ok,
     }
 
