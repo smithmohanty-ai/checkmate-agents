@@ -54,6 +54,8 @@ The brief (`examples/fernhill-onboarding/brief.md`) is an invented supplier-onbo
 
 ## How it works
 
+User journey, flows, state and architecture diagrams, with a storyboard: [docs/diagrams](docs/diagrams/README.md).
+
 ```
 brief ──► supervisor ──► task graph (from org.yaml)
                            │
@@ -114,7 +116,7 @@ Approve in the browser, then edit `runs/run-0001/packet/scope.json`: the panel t
 ## Tests and eval cases
 
 ```bash
-uv run pytest -q          # 37 tests, offline, no keys
+uv run pytest -q          # 38 tests, offline, no keys
 uv run ruff check .
 pnpm -C ui test:e2e       # browser replay test
 ```
