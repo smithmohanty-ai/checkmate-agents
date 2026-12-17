@@ -33,7 +33,7 @@ journey
 ## 2. Review flow
 
 ```mermaid
-flowchart LR
+flowchart TD
   A(["Scenario: brief, charter,<br/>recorded replies"]) --> B["Validate charter, order<br/>tasks by dependency"]
   B --> C[Owner writes artifact]
   C --> D{"Rule checks pass?<br/>schema, traceability,<br/>unsupported percentages"}
