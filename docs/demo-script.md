@@ -1,0 +1,21 @@
+# Phase 1 demo: recording script (about 90 seconds)
+
+Setup: terminal at 120 columns, font 16 pt or larger, dark theme, repo root. Run `uv sync` once before recording so nothing downloads on camera. Start the recording, then run `scripts/demo.sh`; it pauses before each step, so press Enter when you finish each line of narration.
+
+| Time | On screen                                              | Say                                                                                                                                                                                                                              |
+| ---- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0:00 | Repo README title                                      | "Agents can write a scope document in seconds. The hard part is knowing who checked it, and whether the version that ships is the one a person signed. This is CheckMate Agents."                                                |
+| 0:10 | `checkmate run examples/fernhill-onboarding`           | "The brief is an invented supplier-onboarding project for Fernhill Supply Co. The supervisor assigns the scope to an owner agent, and a checker on a different model family reviews it."                                         |
+| 0:20 | Red SEND BACK on attempt 1                             | "The first draft has six requirements, but REQ-04, flagging duplicate tax IDs, has no acceptance check. The checker catches that with a plain rule, before spending a model call, and sends it back with the exact requirement." |
+| 0:35 | Green PASS on attempt 2                                | "The owner fixes it. Rules pass, then the rubric passes, with one note for discovery. Cost for the whole loop: about three cents."                                                                                               |
+| 0:45 | `checkmate review run-0001 --approve`                  | "Now a person signs. The approval records the SHA-256 of the exact file I read, plus the ledger head."                                                                                                                           |
+| 0:55 | Edit step, then `checkmate status run-0001` shows VOID | "Someone changes one line after sign-off: 29 days becomes 45. The approval is void, and the ledger records why."                                                                                                                 |
+| 1:05 | `checkmate release run-0001` refuses                   | "Release is blocked. You can't ship something nobody approved."                                                                                                                                                                  |
+| 1:12 | `checkmate verify`                                     | "Every step is in an append-only, hash-chained ledger, so the trail itself can be checked."                                                                                                                                      |
+| 1:20 | Back to README                                         | "One owner, one independent checker, one person who signs. Next is a visual replay of the same run."                                                                                                                             |
+
+## After recording
+
+- Trim to under 90 seconds; keep the SEND BACK and VOID lines on screen for at least 2 seconds each.
+- Upload the video as an asset on a GitHub release (for example `v0.0.1-demo`), or drag it into the README editor on GitHub so it is hosted as a user attachment. Video files are in `.gitignore` and stay out of git history.
+- Note in the README that token counts and cost in this demo are recorded fixture values, not live measurements.

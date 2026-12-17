@@ -21,8 +21,6 @@ runs/
 # Local tool and editor files
 .idea/
 .vscode/
-.cursor/
-.aider*
 *.local.md
 .DS_Store
 
