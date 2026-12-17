@@ -138,9 +138,11 @@ export default function App() {
             <select
               className="rounded-md border px-2 py-1 text-sm"
               value={bundle.run_id}
-              onChange={(e) =>
-                setSource({ kind: "live", runId: e.target.value })
-              }
+              onChange={(e) => {
+                setBundle(null);
+                setUpTo(0);
+                setSource({ kind: "live", runId: e.target.value });
+              }}
             >
               {runs.map((r) => (
                 <option key={r.run_id} value={r.run_id}>
