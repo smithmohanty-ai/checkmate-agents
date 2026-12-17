@@ -143,12 +143,17 @@ class ScopeChecker:
 
         try:
             data = json.loads(reply.text)
+            if not isinstance(data, dict):
+                raise ValueError("reply must be a JSON object")
             verdict = Verdict(data["verdict"])
+            raw = data.get("findings", [])
+            if not isinstance(raw, list) or not all(isinstance(f, dict) for f in raw):
+                raise ValueError("findings must be a list of objects")
             rubric = [
                 Finding(f.get("code", "RUBRIC"), f.get("detail", ""), blocking=verdict != "pass")
-                for f in data.get("findings", [])
+                for f in raw
             ]
-        except (json.JSONDecodeError, KeyError, ValueError, AttributeError) as exc:
+        except (json.JSONDecodeError, KeyError, ValueError, TypeError) as exc:
             findings.append(Finding("CHECKER_REPLY_INVALID", str(exc)))
             return CheckResult(Verdict.ESCALATE, findings, stage="rubric", reply=reply)
 

@@ -95,3 +95,21 @@ def test_replay_is_deterministic(tmp_path):
         hashes.append((w.packet_dir(run_id) / "scope.json").read_bytes())
         w.close()
     assert hashes[0] == hashes[1] == hashes[2]
+
+
+def test_malformed_checker_reply_escalates(ws, make_scenario, demo_replies):
+    """Wrong-shaped rubric replies escalate with CHECKER_REPLY_INVALID instead of crashing."""
+    shapes = [
+        {"verdict": "pass", "findings": None},
+        {"verdict": "pass", "findings": "none"},
+        {"verdict": "pass", "findings": ["looks fine"]},
+        ["pass"],
+    ]
+    for shape in shapes:
+        bad = copy.deepcopy(demo_replies["pass"])
+        bad["reply"] = shape
+        scenario = make_scenario({"scope-owner": [demo_replies["good"]], "scope-checker": [bad]})
+        run_id = start_run(ws, scenario)
+        v = verdicts(ws, run_id)
+        assert [x["verdict"] for x in v] == ["escalate"], shape
+        assert v[0]["findings"][-1]["code"] == "CHECKER_REPLY_INVALID", shape
