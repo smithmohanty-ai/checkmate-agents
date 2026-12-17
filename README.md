@@ -80,6 +80,24 @@ brief ──► supervisor ──► task graph (from org.yaml)
 | Human gate     | `gate.py`                            | Approval binds artifact hashes and the ledger head; the record is also written outside the database.                                                                                                                                 |
 | Models         | `models.py`                          | One `Model` protocol. Phase 1 uses a replay model that serves recorded replies from `replies/<agent>/attempt-<n>.json`.                                                                                                              |
 
+## See it in the browser
+
+The web view draws the charter as an org chart and replays the ledger one event at a time: the supervisor assigns, the owner submits, the checker sends back or passes, and the person approves. Click any box for its artifact, findings, tokens and cost.
+
+```bash
+pnpm -C ui install && pnpm -C ui build
+uv run checkmate run examples/fernhill-onboarding
+uv run checkmate serve            # http://127.0.0.1:8765
+```
+
+Approve in the browser, then edit `runs/run-0001/packet/scope.json`: the panel turns to APPROVAL VOID within two seconds. With no server running, `pnpm -C ui preview` replays a recorded run that needs no keys. See `ui/README.md`.
+
+| The checker catches the planted mistake | Its finding, with no model call spent |
+| --- | --- |
+| ![Send back](docs/img/1-send-back.png) | ![Checker details](docs/img/2-checker-details.png) |
+| **The person approves** | **An edit after approval voids it** |
+| ![Approved](docs/img/3-approved.png) | ![Void](docs/img/4-void.png) |
+
 ## Commands
 
 | Command                    | What it does                                                                                         |
@@ -90,12 +108,15 @@ brief ──► supervisor ──► task graph (from org.yaml)
 | `checkmate release <run>`  | Release an approved packet; blocked if the approval is void or the ledger fails verify               |
 | `checkmate verify`         | Check the ledger's hash chain                                                                        |
 | `checkmate log <run>`      | List a run's ledger events                                                                           |
+| `checkmate serve`          | Serve the web view and its API on 127.0.0.1:8765                                                     |
+| `checkmate export <run>`   | Write a run as JSON for the key-free replay view                                                     |
 
 ## Tests and eval cases
 
 ```bash
-uv run pytest -q      # 33 tests, offline, no keys
+uv run pytest -q          # 37 tests, offline, no keys
 uv run ruff check .
+pnpm -C ui test:e2e       # browser replay test
 ```
 
 Phase 1 cases from the eval set, all covered by tests:
@@ -112,16 +133,17 @@ Phase 1 cases from the eval set, all covered by tests:
 
 Also covered early: unsupported numbers (A10-06), instructions planted in the brief (A10-10, rule level only), person send-back with a note (A10-13), stop (A10-14), ledger tamper (A10-15) and checker outage (A10-17).
 
-## Known limits (phase 1)
+## Known limits
 
 - Replies are recorded, so token counts, cost and latency in the demo are fixture values, not live measurements.
 - Only the scope task has an owner, a checker and recorded replies. Criteria and risk pairs are in the charter but not yet runnable.
 - Catch rate and false send-back rate need the 10-brief eval set (phase 3); one planted mistake proves the path, not the rate.
+- The web view has no login. It listens on 127.0.0.1 only and refuses other hosts and origins; do not expose it on a network.
 - The ledger head is anchored in a file next to the packet, not signed. Someone who can rewrite both the database and that file can rewrite history.
 
 ## Roadmap
 
-- **Phase 2:** a web view of the run: the org chart lights up per ledger event, node details, a review panel, and a replay that needs no keys.
+- **Phase 2 (done):** the web view above: live org chart from the ledger, node details, review panel, key-free replay.
 - **Phase 3:** two real model vendors on different families, a 10-brief eval set, owner plus checker against a single agent, and same-family against cross-family checkers.
 
 ## Renaming

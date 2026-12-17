@@ -19,3 +19,17 @@ Setup: terminal at 120 columns, font 16 pt or larger, dark theme, repo root. Run
 - Trim to under 90 seconds; keep the SEND BACK and VOID lines on screen for at least 2 seconds each.
 - Upload the video as an asset on a GitHub release (for example `v0.0.1-demo`), or drag it into the README editor on GitHub so it is hosted as a user attachment. Video files are in `.gitignore` and stay out of git history.
 - Note in the README that token counts and cost in this demo are recorded fixture values, not live measurements.
+
+## Web view take (phase 2, about 60 seconds)
+
+| Time | On screen | Say |
+|---|---|---|
+| 0:00 | `uv run checkmate serve`, browser at 127.0.0.1:8765 | "Same run, drawn as the org that did it." |
+| 0:08 | Playback lights the supervisor, then scope-owner | "The supervisor plans; it never writes or approves." |
+| 0:15 | Red dashed edge, label "send back: REQ-04" | "The checker's rule check catches the missing acceptance check before any model call." |
+| 0:25 | Click scope-checker | "Here is the finding, quoted, and the cost of that check: zero." |
+| 0:32 | Second attempt passes, person box pulses amber | "Now it waits for a person. Nothing ships on its own." |
+| 0:40 | Click Approve | "My approval binds the file hash and the ledger head." |
+| 0:47 | Edit scope.json in the editor, back to the browser | "One line changed after approval, and it is void. Release is blocked." |
+
+Record at 1440x860. `?step=1500` slows playback for narration.
