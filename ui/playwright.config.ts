@@ -12,7 +12,7 @@ export default defineConfig({
     deviceScaleFactor: process.env.SHOTS ? 2 : 1,
   },
   webServer: {
-    command: "pnpm preview --port 4173 --strictPort",
+    command: "pnpm preview --host 127.0.0.1 --port 4173 --strictPort",
     url: "http://127.0.0.1:4173",
     reuseExistingServer: !onCi,
   },
