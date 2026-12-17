@@ -1,0 +1,18 @@
+{
+  "note": "Recorded rubric reply from the checker's model family. Attempt 1 needed no model call: a deterministic check failed first.",
+  "usage": {
+    "input_tokens": 2310,
+    "output_tokens": 140,
+    "cost_usd": 0.0041,
+    "latency_ms": 2100
+  },
+  "reply": {
+    "verdict": "pass",
+    "findings": [
+      {
+        "code": "NOTE",
+        "detail": "Vendor-master access is flagged as uncertain; confirm it in discovery before the build starts."
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+# Phase 1 demo: one task (scope) on recorded replies.
+# The owner's first reply leaves REQ-04 without an acceptance check (the planted mistake).
+brief: brief.md
+charter: ../org.yaml
+replies: replies
+tasks: [scope]

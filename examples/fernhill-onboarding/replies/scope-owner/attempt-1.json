@@ -1,0 +1,84 @@
+{
+  "note": "Recorded reply. Planted mistake: REQ-04 (duplicate tax ID) has no acceptance check.",
+  "usage": {
+    "input_tokens": 1460,
+    "output_tokens": 610,
+    "cost_usd": 0.0135,
+    "latency_ms": 5200
+  },
+  "reply": {
+    "title": "Fernhill Supply Co. supplier onboarding intake: pilot scope",
+    "in_scope": [
+      "Extract supplier fields from emailed onboarding packs",
+      "Report missing or unsigned documents per pack",
+      "Detect duplicate tax IDs against the vendor master",
+      "Hold suppliers with insurance expiring within 30 days",
+      "Route every new supplier to a vendor-team approver"
+    ],
+    "out_of_scope": [
+      "Payment runs",
+      "Supplier risk scoring",
+      "Changes to existing suppliers"
+    ],
+    "requirements": [
+      {
+        "id": "REQ-01",
+        "text": "Extract supplier name, tax ID, remit-to address, bank details and insurance expiry from each pack"
+      },
+      {
+        "id": "REQ-02",
+        "text": "List missing or unsigned documents for each pack"
+      },
+      {
+        "id": "REQ-03",
+        "text": "Show only the last four digits of bank account numbers in email, chat and logs"
+      },
+      {
+        "id": "REQ-04",
+        "text": "Flag a supplier whose tax ID already exists in the vendor master"
+      },
+      {
+        "id": "REQ-05",
+        "text": "Hold a supplier whose insurance certificate expires within 30 days"
+      },
+      {
+        "id": "REQ-06",
+        "text": "Require vendor-team approval before a supplier is created in the ERP"
+      }
+    ],
+    "acceptance_checks": [
+      {
+        "id": "AC-01",
+        "covers": ["REQ-01"],
+        "check": "On 20 labelled synthetic packs, all five fields match the labels"
+      },
+      {
+        "id": "AC-02",
+        "covers": ["REQ-02"],
+        "check": "A pack missing its bank letter is reported as missing exactly that document"
+      },
+      {
+        "id": "AC-03",
+        "covers": ["REQ-03"],
+        "check": "A search of emails, chat messages and logs from a test run finds no full account number"
+      },
+      {
+        "id": "AC-05",
+        "covers": ["REQ-05"],
+        "check": "A certificate expiring in 29 days puts the supplier on hold; 31 days does not"
+      },
+      {
+        "id": "AC-06",
+        "covers": ["REQ-06"],
+        "check": "No supplier record is created in the ERP sandbox without an approval event"
+      }
+    ],
+    "assumptions": ["Packs arrive as PDF attachments to a shared mailbox"],
+    "uncertainty_flags": [
+      {
+        "claim": "Vendor master can be queried by tax ID",
+        "reason": "The brief does not say how the vendor master is accessed"
+      }
+    ]
+  }
+}
