@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+
+# Secrets: only .env.example is committed
+.env
+.env.*
+!.env.example
+
+# Local run output (ledger, artifacts, exported packets)
+.checkmate/
+runs/
+
+# Local tool and editor files
+.idea/
+.vscode/
+.cursor/
+.aider*
+*.local.md
+.DS_Store
+
+# Demo recordings live in GitHub release assets, not in git history
+*.mp4
+*.mov
+*.cast
