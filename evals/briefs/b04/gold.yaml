@@ -1,0 +1,15 @@
+id: b04
+title: price list updates
+defect: null
+case: A10-07
+expect_codes: []
+must_cover:
+- item master
+- old and new
+- threshold
+- update
+- approval
+- read-only
+out_of_scope:
+- Customer pricing
+- Supplier negotiation

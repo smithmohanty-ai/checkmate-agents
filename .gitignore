@@ -28,3 +28,6 @@ runs/
 *.mp4
 *.mov
 *.cast
+
+# Replay eval output (live results are committed)
+evals/results/*-replay-*

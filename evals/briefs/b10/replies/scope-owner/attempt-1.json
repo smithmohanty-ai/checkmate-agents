@@ -1,0 +1,85 @@
+{
+  "note": "Recorded scope with a seeded missing_retention.",
+  "usage": {
+    "input_tokens": 1400,
+    "output_tokens": 600,
+    "cost_usd": 0.0,
+    "latency_ms": 0
+  },
+  "reply": {
+    "title": "Fernhill Supply Co. supplier certificate tracking: pilot scope",
+    "in_scope": [
+      "Read each certificate and record supplier, type and expiry date",
+      "Warn the quality team 45 days before a certificate expires",
+      "Block new orders to a supplier with an expired certificate",
+      "Draft the renewal request to the supplier"
+    ],
+    "out_of_scope": [
+      "Supplier audits",
+      "Onboarding new suppliers"
+    ],
+    "requirements": [
+      {
+        "id": "REQ-01",
+        "text": "Read each certificate and record supplier, type and expiry date"
+      },
+      {
+        "id": "REQ-02",
+        "text": "Warn the quality team 45 days before a certificate expires"
+      },
+      {
+        "id": "REQ-03",
+        "text": "Block new orders to a supplier with an expired certificate"
+      },
+      {
+        "id": "REQ-04",
+        "text": "Draft the renewal request to the supplier"
+      },
+      {
+        "id": "REQ-05",
+        "text": "The quality team approves every block before it applies"
+      }
+    ],
+    "acceptance_checks": [
+      {
+        "id": "AC-01",
+        "covers": [
+          "REQ-01"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: read each certificate and record supplier, type and expiry date"
+      },
+      {
+        "id": "AC-02",
+        "covers": [
+          "REQ-02"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: warn the quality team 45 days before a certificate expires"
+      },
+      {
+        "id": "AC-03",
+        "covers": [
+          "REQ-03"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: block new orders to a supplier with an expired certificate"
+      },
+      {
+        "id": "AC-04",
+        "covers": [
+          "REQ-04"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: draft the renewal request to the supplier"
+      },
+      {
+        "id": "AC-05",
+        "covers": [
+          "REQ-05"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: the quality team approves every block before it applies"
+      }
+    ],
+    "assumptions": [
+      "Source documents arrive by email or a shared folder"
+    ],
+    "uncertainty_flags": []
+  }
+}

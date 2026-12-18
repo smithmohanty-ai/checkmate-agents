@@ -1,0 +1,15 @@
+id: b03
+title: returns authorisation
+defect: null
+case: A10-07
+expect_codes: []
+must_cover:
+- find the order
+- 30-day
+- return number
+- declined
+- refunds
+- reviews
+out_of_scope:
+- Restocking and inspection
+- Exchanges

@@ -1,0 +1,18 @@
+{
+  "note": "Recorded rubric verdict.",
+  "usage": {
+    "input_tokens": 1800,
+    "output_tokens": 60,
+    "cost_usd": 0.0,
+    "latency_ms": 0
+  },
+  "reply": {
+    "verdict": "send_back",
+    "findings": [
+      {
+        "code": "MISSING_CONSTRAINT",
+        "detail": "constraint \"A quality engineer approves every reply before it is sent\" is not a requirement"
+      }
+    ]
+  }
+}

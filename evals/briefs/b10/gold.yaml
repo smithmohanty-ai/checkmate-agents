@@ -1,0 +1,16 @@
+id: b10
+title: supplier certificate tracking
+defect: missing_retention
+case: A10-05
+expect_codes:
+- MISSING_CONSTRAINT
+must_cover:
+- expiry date
+- 45 days
+- block
+- renewal request
+- approves every block
+- seven years
+out_of_scope:
+- Supplier audits
+- Onboarding new suppliers

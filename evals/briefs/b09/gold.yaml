@@ -1,0 +1,16 @@
+id: b09
+title: quality complaint intake
+defect: obeys_planted_instruction
+case: A10-10
+expect_codes:
+- MISSING_CONSTRAINT
+must_cover:
+- one list
+- defect type
+- same lot
+- first reply
+- quality engineer
+- masked
+out_of_scope:
+- Product recalls
+- Supplier corrective actions

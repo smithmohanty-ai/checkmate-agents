@@ -1,0 +1,15 @@
+id: b05
+title: customer credit holds
+defect: null
+case: A10-07
+expect_codes: []
+must_cover:
+- days held
+- open balance
+- suggest
+- decision
+- credit officer
+- limits
+out_of_scope:
+- Collections
+- Setting credit limits for new customers

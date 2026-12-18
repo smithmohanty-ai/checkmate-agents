@@ -1,0 +1,5 @@
+# Eval brief b08: contract renewal reminders
+brief: brief.md
+charter: ../../org.yaml
+replies: replies
+tasks: [scope]

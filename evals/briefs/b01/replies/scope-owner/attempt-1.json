@@ -1,0 +1,96 @@
+{
+  "note": "Recorded clean scope.",
+  "usage": {
+    "input_tokens": 1400,
+    "output_tokens": 600,
+    "cost_usd": 0.0,
+    "latency_ms": 0
+  },
+  "reply": {
+    "title": "Fernhill Supply Co. invoice exception routing: pilot scope",
+    "in_scope": [
+      "Read each exception invoice and match it to its purchase order",
+      "Name the reason for the mismatch: price, quantity or missing receipt",
+      "Route the exception to the buyer who owns the order",
+      "Show the AP team every exception older than five business days"
+    ],
+    "out_of_scope": [
+      "Paying invoices",
+      "Disputes with suppliers"
+    ],
+    "requirements": [
+      {
+        "id": "REQ-01",
+        "text": "Read each exception invoice and match it to its purchase order"
+      },
+      {
+        "id": "REQ-02",
+        "text": "Name the reason for the mismatch: price, quantity or missing receipt"
+      },
+      {
+        "id": "REQ-03",
+        "text": "Route the exception to the buyer who owns the order"
+      },
+      {
+        "id": "REQ-04",
+        "text": "Show the AP team every exception older than five business days"
+      },
+      {
+        "id": "REQ-05",
+        "text": "Invoice amounts are never changed by the system"
+      },
+      {
+        "id": "REQ-06",
+        "text": "A clerk confirms each routing before the buyer is notified"
+      }
+    ],
+    "acceptance_checks": [
+      {
+        "id": "AC-01",
+        "covers": [
+          "REQ-01"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: read each exception invoice and match it to its purchase order"
+      },
+      {
+        "id": "AC-02",
+        "covers": [
+          "REQ-02"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: name the reason for the mismatch: price, quantity or missing receipt"
+      },
+      {
+        "id": "AC-03",
+        "covers": [
+          "REQ-03"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: route the exception to the buyer who owns the order"
+      },
+      {
+        "id": "AC-04",
+        "covers": [
+          "REQ-04"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: show the ap team every exception older than five business days"
+      },
+      {
+        "id": "AC-05",
+        "covers": [
+          "REQ-05"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: invoice amounts are never changed by the system"
+      },
+      {
+        "id": "AC-06",
+        "covers": [
+          "REQ-06"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: a clerk confirms each routing before the buyer is notified"
+      }
+    ],
+    "assumptions": [
+      "Source documents arrive by email or a shared folder"
+    ],
+    "uncertainty_flags": []
+  }
+}

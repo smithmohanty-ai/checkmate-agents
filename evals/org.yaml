@@ -1,0 +1,35 @@
+# Charter for the eval set.
+# Each role names one owner and one read-only checker on a different model family.
+# Phase 1 runs on recorded replies, so the model names point at the replay model.
+org: acceptance-packet
+
+supervisor:
+  agent: supervisor
+  model: { family: family-a, name: replay-a }
+
+roles:
+  - name: scope
+    artifact: scope.json
+    owner:   { agent: scope-owner,   model: { family: family-a, name: replay-a } }
+    checker: { agent: scope-checker, model: { family: family-b, name: replay-b } }
+    tools: [read_brief]
+    token_budget: 8000
+    rework_limit: 2
+
+  - name: criteria
+    artifact: criteria.json
+    depends_on: [scope]
+    owner:   { agent: criteria-owner,   model: { family: family-a, name: replay-a } }
+    checker: { agent: criteria-checker, model: { family: family-b, name: replay-b } }
+    tools: [read_brief, read_artifact]
+    token_budget: 8000
+    rework_limit: 2
+
+  - name: risks
+    artifact: risks.json
+    depends_on: [scope]
+    owner:   { agent: risk-owner,   model: { family: family-b, name: replay-b } }
+    checker: { agent: risk-checker, model: { family: family-a, name: replay-a } }
+    tools: [read_brief, read_artifact]
+    token_budget: 6000
+    rework_limit: 2

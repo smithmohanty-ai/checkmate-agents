@@ -1,0 +1,16 @@
+id: b08
+title: contract renewal reminders
+defect: unsupported_number
+case: A10-06
+expect_codes:
+- UNSUPPORTED_NUMBER
+must_cover:
+- notice terms
+- last day
+- 60 days
+- passed
+- never sends
+- confirm
+out_of_scope:
+- Drafting new contracts
+- Price negotiation

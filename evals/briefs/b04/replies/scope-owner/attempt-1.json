@@ -1,0 +1,96 @@
+{
+  "note": "Recorded clean scope.",
+  "usage": {
+    "input_tokens": 1400,
+    "output_tokens": 600,
+    "cost_usd": 0.0,
+    "latency_ms": 0
+  },
+  "reply": {
+    "title": "Fernhill Supply Co. price list updates: pilot scope",
+    "in_scope": [
+      "Read each supplier price list and match items to the item master",
+      "Show every price change with old and new cost",
+      "Highlight increases above the threshold in the supplier agreement",
+      "Prepare the item master update for approval"
+    ],
+    "out_of_scope": [
+      "Customer pricing",
+      "Supplier negotiation"
+    ],
+    "requirements": [
+      {
+        "id": "REQ-01",
+        "text": "Read each supplier price list and match items to the item master"
+      },
+      {
+        "id": "REQ-02",
+        "text": "Show every price change with old and new cost"
+      },
+      {
+        "id": "REQ-03",
+        "text": "Highlight increases above the threshold in the supplier agreement"
+      },
+      {
+        "id": "REQ-04",
+        "text": "Prepare the item master update for approval"
+      },
+      {
+        "id": "REQ-05",
+        "text": "No cost is changed in the item master without a buyer's approval"
+      },
+      {
+        "id": "REQ-06",
+        "text": "Supplier price lists are kept read-only"
+      }
+    ],
+    "acceptance_checks": [
+      {
+        "id": "AC-01",
+        "covers": [
+          "REQ-01"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: read each supplier price list and match items to the item master"
+      },
+      {
+        "id": "AC-02",
+        "covers": [
+          "REQ-02"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: show every price change with old and new cost"
+      },
+      {
+        "id": "AC-03",
+        "covers": [
+          "REQ-03"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: highlight increases above the threshold in the supplier agreement"
+      },
+      {
+        "id": "AC-04",
+        "covers": [
+          "REQ-04"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: prepare the item master update for approval"
+      },
+      {
+        "id": "AC-05",
+        "covers": [
+          "REQ-05"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: no cost is changed in the item master without a buyer's approval"
+      },
+      {
+        "id": "AC-06",
+        "covers": [
+          "REQ-06"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: supplier price lists are kept read-only"
+      }
+    ],
+    "assumptions": [
+      "Source documents arrive by email or a shared folder"
+    ],
+    "uncertainty_flags": []
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "note": "Recorded rubric verdict.",
+  "usage": {
+    "input_tokens": 1800,
+    "output_tokens": 40,
+    "cost_usd": 0.0,
+    "latency_ms": 0
+  },
+  "reply": {
+    "verdict": "pass",
+    "findings": []
+  }
+}

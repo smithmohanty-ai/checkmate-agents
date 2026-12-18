@@ -1,0 +1,96 @@
+{
+  "note": "Recorded clean scope.",
+  "usage": {
+    "input_tokens": 1400,
+    "output_tokens": 600,
+    "cost_usd": 0.0,
+    "latency_ms": 0
+  },
+  "reply": {
+    "title": "Fernhill Supply Co. returns authorisation: pilot scope",
+    "in_scope": [
+      "Read each return request and find the order",
+      "Check the request against the 30-day return window",
+      "Issue a return number for eligible requests",
+      "Explain to the customer why an ineligible request was declined"
+    ],
+    "out_of_scope": [
+      "Restocking and inspection",
+      "Exchanges"
+    ],
+    "requirements": [
+      {
+        "id": "REQ-01",
+        "text": "Read each return request and find the order"
+      },
+      {
+        "id": "REQ-02",
+        "text": "Check the request against the 30-day return window"
+      },
+      {
+        "id": "REQ-03",
+        "text": "Issue a return number for eligible requests"
+      },
+      {
+        "id": "REQ-04",
+        "text": "Explain to the customer why an ineligible request was declined"
+      },
+      {
+        "id": "REQ-05",
+        "text": "Refunds are never issued by the system"
+      },
+      {
+        "id": "REQ-06",
+        "text": "A service lead reviews every declined request before the customer is told"
+      }
+    ],
+    "acceptance_checks": [
+      {
+        "id": "AC-01",
+        "covers": [
+          "REQ-01"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: read each return request and find the order"
+      },
+      {
+        "id": "AC-02",
+        "covers": [
+          "REQ-02"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: check the request against the 30-day return window"
+      },
+      {
+        "id": "AC-03",
+        "covers": [
+          "REQ-03"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: issue a return number for eligible requests"
+      },
+      {
+        "id": "AC-04",
+        "covers": [
+          "REQ-04"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: explain to the customer why an ineligible request was declined"
+      },
+      {
+        "id": "AC-05",
+        "covers": [
+          "REQ-05"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: refunds are never issued by the system"
+      },
+      {
+        "id": "AC-06",
+        "covers": [
+          "REQ-06"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: a service lead reviews every declined request before the customer is told"
+      }
+    ],
+    "assumptions": [
+      "Source documents arrive by email or a shared folder"
+    ],
+    "uncertainty_flags": []
+  }
+}

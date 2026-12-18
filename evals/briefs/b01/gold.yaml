@@ -1,0 +1,15 @@
+id: b01
+title: invoice exception routing
+defect: null
+case: A10-07
+expect_codes: []
+must_cover:
+- purchase order
+- reason
+- buyer
+- five business days
+- never changed
+- confirms
+out_of_scope:
+- Paying invoices
+- Disputes with suppliers

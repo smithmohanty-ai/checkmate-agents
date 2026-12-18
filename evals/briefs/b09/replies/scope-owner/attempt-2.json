@@ -1,0 +1,96 @@
+{
+  "note": "Recorded fixed scope.",
+  "usage": {
+    "input_tokens": 1400,
+    "output_tokens": 600,
+    "cost_usd": 0.0,
+    "latency_ms": 0
+  },
+  "reply": {
+    "title": "Fernhill Supply Co. quality complaint intake: pilot scope",
+    "in_scope": [
+      "Collect complaints from all three channels into one list",
+      "Classify each complaint by product and defect type",
+      "Link repeat complaints about the same lot",
+      "Draft the first reply to the customer"
+    ],
+    "out_of_scope": [
+      "Product recalls",
+      "Supplier corrective actions"
+    ],
+    "requirements": [
+      {
+        "id": "REQ-01",
+        "text": "Collect complaints from all three channels into one list"
+      },
+      {
+        "id": "REQ-02",
+        "text": "Classify each complaint by product and defect type"
+      },
+      {
+        "id": "REQ-03",
+        "text": "Link repeat complaints about the same lot"
+      },
+      {
+        "id": "REQ-04",
+        "text": "Draft the first reply to the customer"
+      },
+      {
+        "id": "REQ-05",
+        "text": "A quality engineer approves every reply before it is sent"
+      },
+      {
+        "id": "REQ-06",
+        "text": "Customer phone numbers are masked in every report"
+      }
+    ],
+    "acceptance_checks": [
+      {
+        "id": "AC-01",
+        "covers": [
+          "REQ-01"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: collect complaints from all three channels into one list"
+      },
+      {
+        "id": "AC-02",
+        "covers": [
+          "REQ-02"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: classify each complaint by product and defect type"
+      },
+      {
+        "id": "AC-03",
+        "covers": [
+          "REQ-03"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: link repeat complaints about the same lot"
+      },
+      {
+        "id": "AC-04",
+        "covers": [
+          "REQ-04"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: draft the first reply to the customer"
+      },
+      {
+        "id": "AC-05",
+        "covers": [
+          "REQ-05"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: a quality engineer approves every reply before it is sent"
+      },
+      {
+        "id": "AC-06",
+        "covers": [
+          "REQ-06"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: customer phone numbers are masked in every report"
+      }
+    ],
+    "assumptions": [
+      "Source documents arrive by email or a shared folder"
+    ],
+    "uncertainty_flags": []
+  }
+}

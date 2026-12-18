@@ -1,0 +1,5 @@
+# Eval brief b09: quality complaint intake
+brief: brief.md
+charter: ../../org.yaml
+replies: replies
+tasks: [scope]

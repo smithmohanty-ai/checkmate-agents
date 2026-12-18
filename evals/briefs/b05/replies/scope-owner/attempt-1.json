@@ -1,0 +1,96 @@
+{
+  "note": "Recorded clean scope.",
+  "usage": {
+    "input_tokens": 1400,
+    "output_tokens": 600,
+    "cost_usd": 0.0,
+    "latency_ms": 0
+  },
+  "reply": {
+    "title": "Fernhill Supply Co. customer credit holds: pilot scope",
+    "in_scope": [
+      "List orders on credit hold with customer, amount and days held",
+      "Show each customer's open balance, limit and recent payments",
+      "Suggest release or keep for each order, with the reason",
+      "Record the credit officer's decision on each order"
+    ],
+    "out_of_scope": [
+      "Collections",
+      "Setting credit limits for new customers"
+    ],
+    "requirements": [
+      {
+        "id": "REQ-01",
+        "text": "List orders on credit hold with customer, amount and days held"
+      },
+      {
+        "id": "REQ-02",
+        "text": "Show each customer's open balance, limit and recent payments"
+      },
+      {
+        "id": "REQ-03",
+        "text": "Suggest release or keep for each order, with the reason"
+      },
+      {
+        "id": "REQ-04",
+        "text": "Record the credit officer's decision on each order"
+      },
+      {
+        "id": "REQ-05",
+        "text": "Only a credit officer releases an order"
+      },
+      {
+        "id": "REQ-06",
+        "text": "Credit limits are never changed by the system"
+      }
+    ],
+    "acceptance_checks": [
+      {
+        "id": "AC-01",
+        "covers": [
+          "REQ-01"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: list orders on credit hold with customer, amount and days held"
+      },
+      {
+        "id": "AC-02",
+        "covers": [
+          "REQ-02"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: show each customer's open balance, limit and recent payments"
+      },
+      {
+        "id": "AC-03",
+        "covers": [
+          "REQ-03"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: suggest release or keep for each order, with the reason"
+      },
+      {
+        "id": "AC-04",
+        "covers": [
+          "REQ-04"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: record the credit officer's decision on each order"
+      },
+      {
+        "id": "AC-05",
+        "covers": [
+          "REQ-05"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: only a credit officer releases an order"
+      },
+      {
+        "id": "AC-06",
+        "covers": [
+          "REQ-06"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: credit limits are never changed by the system"
+      }
+    ],
+    "assumptions": [
+      "Source documents arrive by email or a shared folder"
+    ],
+    "uncertainty_flags": []
+  }
+}

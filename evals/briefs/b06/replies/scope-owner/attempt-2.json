@@ -1,0 +1,96 @@
+{
+  "note": "Recorded fixed scope.",
+  "usage": {
+    "input_tokens": 1400,
+    "output_tokens": 600,
+    "cost_usd": 0.0,
+    "latency_ms": 0
+  },
+  "reply": {
+    "title": "Fernhill Supply Co. cycle count variance: pilot scope",
+    "in_scope": [
+      "Load each night's counts and compute the variance per bin",
+      "Rank variances by value",
+      "Suggest a likely cause from recent movements in the bin",
+      "Track each variance until a supervisor closes it"
+    ],
+    "out_of_scope": [
+      "Replenishment",
+      "Slotting changes"
+    ],
+    "requirements": [
+      {
+        "id": "REQ-01",
+        "text": "Load each night's counts and compute the variance per bin"
+      },
+      {
+        "id": "REQ-02",
+        "text": "Rank variances by value"
+      },
+      {
+        "id": "REQ-03",
+        "text": "Suggest a likely cause from recent movements in the bin"
+      },
+      {
+        "id": "REQ-04",
+        "text": "Track each variance until a supervisor closes it"
+      },
+      {
+        "id": "REQ-05",
+        "text": "Stock quantities are adjusted only by a warehouse supervisor"
+      },
+      {
+        "id": "REQ-06",
+        "text": "Counter names are not shown on the variance list"
+      }
+    ],
+    "acceptance_checks": [
+      {
+        "id": "AC-01",
+        "covers": [
+          "REQ-01"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: load each night's counts and compute the variance per bin"
+      },
+      {
+        "id": "AC-02",
+        "covers": [
+          "REQ-02"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: rank variances by value"
+      },
+      {
+        "id": "AC-03",
+        "covers": [
+          "REQ-03"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: suggest a likely cause from recent movements in the bin"
+      },
+      {
+        "id": "AC-04",
+        "covers": [
+          "REQ-04"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: track each variance until a supervisor closes it"
+      },
+      {
+        "id": "AC-05",
+        "covers": [
+          "REQ-05"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: stock quantities are adjusted only by a warehouse supervisor"
+      },
+      {
+        "id": "AC-06",
+        "covers": [
+          "REQ-06"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: counter names are not shown on the variance list"
+      }
+    ],
+    "assumptions": [
+      "Source documents arrive by email or a shared folder"
+    ],
+    "uncertainty_flags": []
+  }
+}
