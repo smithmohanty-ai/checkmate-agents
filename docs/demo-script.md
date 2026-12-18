@@ -33,3 +33,11 @@ Setup: terminal at 120 columns, font 16 pt or larger, dark theme, repo root. Run
 | 0:47 | Edit scope.json in the editor, back to the browser | "One line changed after approval, and it is void. Release is blocked." |
 
 Record at 1440x860. `?step=1500` slows playback for narration.
+
+## Phase 3: does the checker earn its cost? (3 minutes)
+
+1. `uv run checkmate eval` — three suites on 10 briefs. Point at the loop row (0 of 10 shipped with a defect) against the single-owner row (5 of 10).
+2. `uv run pytest -q -k rubber_stamp` — a checker that passes everything catches only 3 of 5 seeded defects and fails the gate. This is what stops a rubber stamp reaching main.
+3. Open `docs/evals.md`: b09 and b10 can only be caught by the rubric, so they are the real test of the checker model.
+4. With keys set: `uv run checkmate eval --live --spend-cap 5`, then the same with `--suite checker --checker-family same`. Compare catch rate, cost per packet and seconds per packet side by side.
+5. Close on the limit: ten briefs are enough to fail a rubber stamp, not enough to rank two good checkers.
