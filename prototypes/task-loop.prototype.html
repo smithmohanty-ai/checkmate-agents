@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE: owner, checker, person loop</title>
+<style>
+  :root { --accent: #2563eb; --ink: #18181b; --muted: #71717a; --line: #e4e4e7; --bg: #fafafa; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--bg); margin: 0; padding: 32px; max-width: 1100px; margin-inline: auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .tag { display: inline-block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 99px; }
+  .question { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--accent); padding: 12px 16px; margin: 16px 0 24px; border-radius: 6px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  section { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px 20px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; }
+  dl { display: grid; grid-template-columns: 170px 1fr; gap: 6px 12px; margin: 0; }
+  dt { color: var(--muted); } dd { margin: 0; font-weight: 500; }
+  dd.changed { background: #dbeafe; border-radius: 4px; padding: 0 4px; }
+  button { font: inherit; border: 1px solid var(--line); background: #fff; padding: 6px 12px; border-radius: 6px; cursor: pointer; margin: 0 6px 6px 0; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .msg { margin-top: 10px; padding: 8px 12px; border-radius: 6px; background: #f4f4f5; }
+  .msg.refused { background: #fee2e2; color: #991b1b; }
+  .tabs button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  ol { padding-left: 20px; } li { margin: 4px 0; }
+  li.done button { opacity: .45; } li.next button { border-color: var(--accent); }
+  .log { font-size: 13px; color: var(--muted); max-height: 220px; overflow: auto; }
+  label.policy { display: block; margin-top: 10px; color: var(--muted); }
+</style>
+</head>
+<body>
+<span class="tag">Prototype, throwaway</span>
+<h1>One task through owner, checker and person</h1>
+<div class="question">
+  <strong>Question.</strong> The owner writes, a checker on another model family passes or sends back
+  (at most two rework rounds, then it goes to a person), and a person approves, sends back with a note, or stops.
+  An edit after approval voids it. <em>Does a person's send-back start a fresh set of rework rounds, and is
+  there any path where something ships that nobody approved in its final form?</em>
+  Flip the policy switch and run the "person sends back after two loops" walkthrough both ways.
+</div>
+
+<script>
+/* ---- the logic: a pure reducer, liftable into state.py ----------------------- */
+const MAX_REWORK = 2;
+function initial(policy) {
+  return { stage: "owner writing", version: 0, rework: 0, checkerVerdict: "none",
+           approvedVersion: null, released: false, stopped: false, policy, note: "" };
+}
+const LEGAL = {
+  "owner writing": ["submit"],
+  "checker reviewing": ["checker passes", "checker sends back"],
+  "with person": ["approve", "person sends back", "stop"],
+  "approved": ["edit artifact", "release", "stop"],
+  "escalated to person": ["person sends back", "approve", "stop"],
+  "released": [], "stopped": [],
+};
+function reduce(s, action) {
+  if (!LEGAL[s.stage].includes(action)) return { ...s, refused: `"${action}" is not allowed while ${s.stage}.` };
+  const n = { ...s, refused: null };
+  switch (action) {
+    case "submit": n.version = s.version + 1; n.stage = "checker reviewing"; n.checkerVerdict = "pending"; break;
+    case "checker passes": n.checkerVerdict = "pass"; n.stage = "with person"; break;
+    case "checker sends back":
+      n.checkerVerdict = "send back";
+      if (s.rework >= MAX_REWORK) { n.stage = "escalated to person"; n.note = "Rework cap reached: a person decides."; }
+      else { n.rework = s.rework + 1; n.stage = "owner writing"; }
+      break;
+    case "approve": n.approvedVersion = s.version; n.stage = "approved"; break;
+    case "person sends back":
+      n.stage = "owner writing"; n.approvedVersion = null;
+      n.rework = s.policy === "fresh rounds" ? 0 : s.rework;
+      n.note = s.policy === "fresh rounds" ? "Person's note starts a fresh set of rework rounds."
+                                           : "Rework count carries on; the next checker send-back escalates.";
+      break;
+    case "edit artifact": n.version = s.version + 1; n.approvedVersion = null; n.stage = "checker reviewing";
+      n.checkerVerdict = "pending"; n.note = "Edit voided the approval: the new version goes back to the checker."; break;
+    case "release":
+      if (s.approvedVersion !== s.version) return { ...s, refused: "Release blocked: approval does not match the current version." };
+      n.released = true; n.stage = "released"; break;
+    case "stop": n.stopped = true; n.stage = "stopped"; break;
+  }
+  return n;
+}
+</script>
+
+<div class="grid">
+  <section>
+    <h2>Where the task is now</h2>
+    <dl id="state"></dl>
+    <div id="msg" class="msg">Start with a walkthrough tab, or press buttons below in any order.</div>
+    <label class="policy">Person send-back policy:
+      <select id="policy"><option>fresh rounds</option><option>count carries on</option></select>
+    </label>
+  </section>
+  <section>
+    <h2>Do anything</h2>
+    <div id="free"></div>
+    <h2 style="margin-top:16px">What happened</h2>
+    <div id="log" class="log"></div>
+  </section>
+</div>
+
+<section style="margin-top:24px">
+  <h2>Walkthroughs</h2>
+  <div class="tabs" id="tabs"></div>
+  <p id="desc"></p>
+  <ol id="steps"></ol>
+</section>
+
+<script>
+const ACTIONS = ["submit","checker passes","checker sends back","approve","person sends back","edit artifact","release","stop"];
+const SCENARIOS = [
+  { name: "Happy path", desc: "Owner submits, checker passes, person approves, release goes through.",
+    steps: ["submit","checker passes","approve","release"] },
+  { name: "Two loops, then a person", desc: "The checker sends back three times. After two rework rounds the third send-back escalates instead of looping.",
+    steps: ["submit","checker sends back","submit","checker sends back","submit","checker sends back"] },
+  { name: "Person sends back after two loops", desc: "Escalated, then the person sends it back with a note. Watch the rework count: with 'fresh rounds' the checker gets two more chances; with 'count carries on' the next send-back escalates at once.",
+    steps: ["submit","checker sends back","submit","checker sends back","submit","checker sends back","person sends back","submit","checker sends back"] },
+  { name: "Edit after approval", desc: "Approved, then someone edits. Release should be refused until the new version is checked and approved again.",
+    steps: ["submit","checker passes","approve","edit artifact","release","checker passes","approve","release"] },
+  { name: "Try to skip the person", desc: "Attempt to release straight after the checker passes. This should be refused.",
+    steps: ["submit","checker passes","release"] },
+];
+let state, prev, log = [], active = 0, stepIx = 0;
+const LABELS = { stage: "Stage", version: "Artifact version", rework: "Rework rounds used", checkerVerdict: "Last checker verdict",
+  approvedVersion: "Approved version", released: "Released", stopped: "Stopped", policy: "Policy" };
+function fmt(v) { return v === null ? "none" : v === true ? "yes" : v === false ? "no" : String(v); }
+function render(changedMsg) {
+  document.getElementById("state").innerHTML = Object.keys(LABELS).map(k =>
+    `<dt>${LABELS[k]}</dt><dd class="${prev && prev[k] !== state[k] ? "changed" : ""}">${fmt(state[k])}${k==="rework"?` of ${MAX_REWORK}`:""}</dd>`).join("");
+  const m = document.getElementById("msg");
+  m.className = "msg" + (state.refused ? " refused" : "");
+  m.textContent = state.refused || changedMsg || state.note || "";
+  document.getElementById("log").innerHTML = log.map(l => `<div>${l}</div>`).join("");
+  document.getElementById("free").innerHTML = ACTIONS.map(a =>
+    `<button onclick="act('${a}')" ${LEGAL[state.stage].includes(a) ? 'class="primary"' : ""}>${a}</button>`).join("");
+  const sc = SCENARIOS[active];
+  document.getElementById("tabs").innerHTML = SCENARIOS.map((s,i) =>
+    `<button class="${i===active?"active":""}" onclick="pick(${i})">${s.name}</button>`).join("");
+  document.getElementById("desc").textContent = sc.desc;
+  document.getElementById("steps").innerHTML = sc.steps.map((s,i) =>
+    `<li class="${i<stepIx?"done":i===stepIx?"next":""}"><button onclick="step(${i})" ${i!==stepIx?"disabled":""}>${s}</button></li>`).join("");
+}
+function act(a) { prev = state; state = reduce(state, a); state.note = state.refused ? state.note : (state.note || "");
+  log.unshift(state.refused ? `✗ ${a}: refused` : `✓ ${a} → ${state.stage}`); render(); if (!state.refused) state.note = ""; }
+function reset() { state = initial(document.getElementById("policy").value); prev = null; log = []; }
+function pick(i) { active = i; stepIx = 0; reset(); render("Walkthrough reset to the start."); }
+function step(i) { if (i !== stepIx) return; act(SCENARIOS[active].steps[i]); stepIx++; render(); }
+document.getElementById("policy").onchange = () => pick(active);
+reset(); render();
+</script>
+</body>
+</html>
