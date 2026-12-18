@@ -100,6 +100,35 @@ Approve in the browser, then edit `runs/run-0001/packet/scope.json`: the panel t
 | **The person approves** | **An edit after approval voids it** |
 | ![Approved](docs/img/3-approved.png) | ![Void](docs/img/4-void.png) |
 
+## Test console
+
+A local page with three tabs, for checking the build and keeping evidence of a run. It sits next to the replay view above and needs no Node build:
+
+```sh
+uv run checkmate console                                    # opens http://127.0.0.1:8766/
+uv run --group shots python scripts/capture_screenshots.py   # refresh the PNGs below
+```
+
+| Tab     | What it does                                                                                                                                                  |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests   | Runs the pytest suite and shows every case by file with status, time and failure detail. Earlier runs stay selectable.                              |
+| Record  | Runs the demo steps (approve, edit after approval, void, blocked release) in a scratch folder (the checkout is never touched) and keeps each step's command, output, exit code, timing and changed files. Step through a recording or play it back. |
+| Images  | Lists the PNGs in `docs/img` and recaptures the three tabs with a headless browser, so the screenshots here match the current build.                          |
+
+A Playwright browser test drives the same page end to end (runs the suite, records a run and plays it back, opens the images) and saves a video of the session to `.checkmate/console/videos/`:
+
+```sh
+BROWSER_TESTS=1 uv run --group shots pytest tests/browser -v
+```
+
+CI runs it in a separate `browser` job and keeps the video as a build artifact.
+
+Results and recordings are kept in `.checkmate/console/`, which git ignores. The server listens on 127.0.0.1 only and runs a fixed set of commands; it takes no command text from the page. Screenshots use the installed Chrome, or Playwright's Chromium after `uv run --group shots playwright install chromium`.
+
+| Tests | Record |
+| ----- | ------ |
+| ![Tests tab](docs/img/console-tests.png) | ![Record tab](docs/img/console-record.png) |
+
 ## Commands
 
 | Command                    | What it does                                                                                         |
