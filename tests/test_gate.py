@@ -93,6 +93,42 @@ def test_person_send_back_reaches_owner_with_note(ws, make_scenario, demo_replie
     assert run_state(ws.ledger, run_id).status == "awaiting review"
 
 
+def test_live_run_is_never_sent_back_on_replay(ws, make_scenario, demo_replies):
+    from checkmate_agents.engine import load_scenario, models_for
+
+    scenario = make_scenario(
+        {
+            "scope-owner": [demo_replies["bad"], demo_replies["good"], demo_replies["good"]],
+            "scope-checker": [None, demo_replies["pass"], demo_replies["pass"]],
+        }
+    )
+    sc = load_scenario(scenario)
+    calls = []
+
+    class Counting:
+        def __init__(self, inner):
+            self.inner = inner
+            self.family = inner.family
+
+        def __getattr__(self, name):
+            return getattr(self.inner, name)
+
+        def complete(self, *a, **kw):
+            calls.append(self.family)
+            return self.inner.complete(*a, **kw)
+
+    live = {f: Counting(m) for f, m in models_for(sc, sc.charter()).items()}
+    run_id = start_run(ws, scenario, models=live, mode="live")
+    assert run_state(ws.ledger, run_id).mode == "live"
+    before = len(ws.ledger.events(run_id))
+    with pytest.raises(GateError, match="live models"):
+        send_back(ws, run_id, "scope", "add data retention", "Smith")
+    assert len(ws.ledger.events(run_id)) == before  # refused before anything was written
+    calls.clear()
+    assert send_back(ws, run_id, "scope", "add data retention", "Smith", models=live) == "passed"
+    assert calls, "the rerun used the live models it was given"
+
+
 def test_cli_end_to_end(tmp_path, capsys):
     work = tmp_path / "w"
     work.mkdir()

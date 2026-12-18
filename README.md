@@ -186,7 +186,10 @@ export CHECKMATE_FAMILY_A_PRICE_IN=...  CHECKMATE_FAMILY_A_PRICE_OUT=...        
 uv run checkmate eval --live --spend-cap 5
 uv run checkmate eval --live --suite checker --checker-family same
 uv run checkmate run examples/fernhill-onboarding --live --spend-cap 1
+uv run checkmate review run-0001 --send-back "add data retention" --live --spend-cap 1
 ```
+
+A run records whether it used live or recorded models. Sending a live run back without `--live` is refused before anything is written, so a live run is never quietly re-run on recorded replies.
 
 Keep keys in your shell or a secret manager, never in the repo. Every live call logs tokens, cost and latency; the spend cap stops further calls, and a failed or over-budget call escalates the task instead of passing it.
 

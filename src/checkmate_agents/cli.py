@@ -12,7 +12,7 @@ from pathlib import Path
 
 from checkmate_agents.brand import CLI_NAME, PRODUCT_NAME, TAGLINE
 from checkmate_agents.charter import CharterError
-from checkmate_agents.engine import RunError, Workspace, start_run
+from checkmate_agents.engine import RunError, Workspace, charter_families, start_run
 from checkmate_agents.gate import GateError, approval_status, approve, release, send_back, stop
 from checkmate_agents.ledger import Event
 from checkmate_agents.live import LiveConfigError
@@ -127,11 +127,14 @@ def cmd_run(args) -> int:
     try:
         if args.live:
             charter = load_scenario(args.scenario).charter()
-            fams = {charter.supervisor.model.family}
-            for r in charter.roles:
-                fams |= {r.owner.model.family, r.checker.model.family}
-            models, meter = _live(fams, args.spend_cap)
-        run_id = start_run(ws, args.scenario, on_event=print_event, models=models)
+            models, meter = _live(charter_families(charter), args.spend_cap)
+        run_id = start_run(
+            ws,
+            args.scenario,
+            on_event=print_event,
+            models=models,
+            mode="live" if args.live else "replay",
+        )
     finally:
         ws.close()
     if meter is not None:
@@ -249,9 +252,20 @@ def cmd_review(args) -> int:
             )
             print(dim(f"  approval record: runs/{args.run}/approval.json"))
         elif decision == "send_back":
+            models = meter = None
+            if args.live:
+                from checkmate_agents.engine import load_scenario
+                from checkmate_agents.state import run_state
+
+                scenario = load_scenario(run_state(ws.ledger, args.run).scenario)
+                models, meter = _live(charter_families(scenario.charter()), args.spend_cap)
+            outcome = send_back(
+                ws, args.run, args.task, note, who, on_event=print_event, models=models
+            )
             print(amber(f"\nSENT BACK by {who}: {note}"))
-            outcome = send_back(ws, args.run, args.task, note, who, on_event=print_event)
             print(f"task {args.task}: {outcome}")
+            if meter is not None:
+                _print_calls(meter)
         else:
             stop(ws, args.run, who, args.reason or "")
             print(red(f"\nSTOPPED by {who}. No further model calls for {args.run}."))
@@ -380,6 +394,8 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--stop", action="store_true")
     p.add_argument("--task", default="scope", help="task to send back (default: scope)")
     p.add_argument("--reason", help="reason for stopping")
+    p.add_argument("--live", action="store_true", help="rerun a live run's task on live models")
+    p.add_argument("--spend-cap", type=float, default=1.00, help="USD cap for --live reruns")
     p.add_argument("--as", dest="as_", metavar="NAME", help="approver name (default: git user)")
     p.set_defaults(func=cmd_review)
 

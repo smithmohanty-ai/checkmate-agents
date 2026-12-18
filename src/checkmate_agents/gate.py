@@ -127,14 +127,19 @@ def release(ws: Workspace, run_id: str) -> dict:
     return record
 
 
-def send_back(ws: Workspace, run_id: str, task: str, note: str, approver: str, on_event=None):
+def send_back(
+    ws: Workspace, run_id: str, task: str, note: str, approver: str, on_event=None, models=None
+):
     state = run_state(ws.ledger, run_id)
+    if state.mode == "live" and models is None:
+        # Checked before anything is written, so a refused send-back leaves no trace.
+        raise GateError(f"{run_id} ran on live models; send it back with --live and a spend cap")
     if state.status not in ("awaiting review", "approved", "approval void", "escalated"):
         raise GateError(f"{run_id} is {state.status}; nothing to send back")
     if task not in state.tasks:
         raise GateError(f"{run_id} has no task named {task}")
     ws.ledger.append(run_id, "sent_back_by_person", {"by": approver, "note": note}, task=task)
-    return rerun_task(ws, run_id, task, note, on_event=on_event)
+    return rerun_task(ws, run_id, task, note, on_event=on_event, models=models)
 
 
 def stop(ws: Workspace, run_id: str, approver: str, reason: str = "") -> None:

@@ -106,11 +106,16 @@ def plan(charter: Charter, only: list[str] | None = None) -> list[Role]:
     return ordered
 
 
-def models_for(scenario: Scenario, charter: Charter) -> dict[str, Model]:
+def charter_families(charter: Charter) -> set[str]:
+    """Every model family the charter's supervisor, owners and checkers use."""
     families = {charter.supervisor.model.family}
     for r in charter.roles:
         families |= {r.owner.model.family, r.checker.model.family}
-    return {f: ReplayModel(scenario.replies, family=f) for f in sorted(families)}
+    return families
+
+
+def models_for(scenario: Scenario, charter: Charter) -> dict[str, Model]:
+    return {f: ReplayModel(scenario.replies, family=f) for f in sorted(charter_families(charter))}
 
 
 def _owner_prompt(task: str) -> str:
@@ -280,7 +285,14 @@ def start_run(
     scenario_path: str | Path,
     on_event=None,
     models: dict[str, Model] | None = None,
+    mode: str = "replay",
 ) -> str:
+    """Start a run. ``mode`` is recorded so a later send-back reruns on the same kind of
+    model: a live run is never quietly re-run on recorded replies."""
+    if mode not in ("replay", "live"):
+        raise RunError(f"unknown model mode {mode!r}")
+    if mode == "live" and models is None:
+        raise RunError("a live run needs its models")
     scenario = load_scenario(scenario_path)
     charter = scenario.charter()
     roles = plan(charter, scenario.tasks)
@@ -297,6 +309,7 @@ def start_run(
                 "charter_hash": sha256_text(scenario.charter_path.read_text()),
                 "brief": ws.store.put_text(scenario.brief),
                 "tasks": [r.name for r in roles],
+                "models": mode,
             },
         )
     )
@@ -317,11 +330,21 @@ def start_run(
     return run_id
 
 
-def rerun_task(ws: Workspace, run_id: str, task: str, note: str, on_event=None) -> str:
-    """Person sent a task back with a note: the owner tries again with the note in context."""
+def rerun_task(
+    ws: Workspace,
+    run_id: str,
+    task: str,
+    note: str,
+    on_event=None,
+    models: dict[str, Model] | None = None,
+) -> str:
+    """Person sent a task back with a note: the owner tries again with the note in context.
+    A run started on live models must be given live models again."""
     from checkmate_agents.state import run_state
 
     state = run_state(ws.ledger, run_id)
+    if models is None and state.mode == "live":
+        raise RunError(f"{run_id} ran on live models; send it back with live models")
     scenario = load_scenario(state.scenario)
     charter = scenario.charter()
     role = charter.role(task)
@@ -331,7 +354,7 @@ def rerun_task(ws: Workspace, run_id: str, task: str, note: str, on_event=None) 
         run_id,
         scenario,
         role,
-        models_for(scenario, charter),
+        models or models_for(scenario, charter),
         first_attempt=next_attempt,
         note=note,
         on_event=on_event,
