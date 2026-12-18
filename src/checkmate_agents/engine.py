@@ -127,6 +127,11 @@ def _owner_message(brief: str, findings: list[dict], note: str | None) -> str:
     return "\n\n".join(parts)
 
 
+def estimate_tokens(*texts: str) -> int:
+    """Rough count (4 characters a token) used to keep a call inside the role's budget."""
+    return sum(len(t) for t in texts) // 4 + 1
+
+
 def _usage(reply) -> dict:
     return {
         "input_tokens": reply.input_tokens,
@@ -152,7 +157,9 @@ def run_task(
     emit = on_event or (lambda e: None)
     brief = scenario.brief
     owner_model = models[role.owner.model.family]
-    checker = CHECKERS[role.name](role.checker.agent, models[role.checker.model.family])
+    checker = CHECKERS[role.name](
+        role.checker.agent, models[role.checker.model.family], token_budget=role.token_budget
+    )
     findings: list[dict] = []
     last_attempt = first_attempt + role.rework_limit
 
@@ -164,7 +171,26 @@ def run_task(
             system=_owner_prompt(role.name),
             prompt=_owner_message(brief, findings, note if attempt == first_attempt else None),
         )
-        reply = owner_model.complete(request)
+        needed = estimate_tokens(request.system, request.prompt)
+        failure = None
+        if needed > role.token_budget:
+            failure = f"context over budget: about {needed} tokens for a {role.token_budget} budget"
+        else:
+            try:
+                reply = owner_model.complete(request)
+            except Exception as exc:  # spend cap, outage, bad reply: never a silent pass
+                failure = f"owner model unavailable: {type(exc).__name__}: {exc}"
+        if failure:
+            emit(
+                log.append(
+                    run_id,
+                    "task_escalated",
+                    {"artifact": None, "reason": failure},
+                    task=role.name,
+                    attempt=attempt,
+                )
+            )
+            return "escalated"
         try:
             text = render(parse_reply(role.name, reply.text))
         except ArtifactParseError:
@@ -249,7 +275,12 @@ def export_packet(ws: Workspace, run_id: str) -> dict[str, str]:
     return exported
 
 
-def start_run(ws: Workspace, scenario_path: str | Path, on_event=None) -> str:
+def start_run(
+    ws: Workspace,
+    scenario_path: str | Path,
+    on_event=None,
+    models: dict[str, Model] | None = None,
+) -> str:
     scenario = load_scenario(scenario_path)
     charter = scenario.charter()
     roles = plan(charter, scenario.tasks)
@@ -278,7 +309,7 @@ def start_run(ws: Workspace, scenario_path: str | Path, on_event=None) -> str:
                 task=role.name,
             )
         )
-    models = models_for(scenario, charter)
+    models = models or models_for(scenario, charter)
     for role in roles:
         run_task(ws, run_id, scenario, role, models, on_event=on_event)
     exported = export_packet(ws, run_id)
