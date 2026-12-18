@@ -307,7 +307,18 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--static", help="folder with the built web view (default: ui/dist)")
     p.set_defaults(func=cmd_serve)
+
+    p = sub.add_parser("console", help="local page to run tests, record a run, capture images")
+    p.add_argument("--port", type=int, default=8766)
+    p.add_argument("--no-open", action="store_true", help="do not open a browser")
+    p.set_defaults(func=cmd_console)
     return parser
+
+
+def cmd_console(args) -> int:
+    from checkmate_agents.console import main as console_main
+
+    return console_main(port=args.port, open_browser=not args.no_open)
 
 
 def main(argv: list[str] | None = None) -> int:
