@@ -15,13 +15,15 @@ from pathlib import Path
 
 import yaml
 
+from checkmate_agents import roster as roster_mod
 from checkmate_agents.artifacts import ArtifactParseError, parse_reply, render
 from checkmate_agents.brand import STATE_DIR
 from checkmate_agents.charter import Charter, Role, load_charter
 from checkmate_agents.checker import CHECKERS, Verdict
 from checkmate_agents.hashing import sha256_text
 from checkmate_agents.ledger import Ledger
-from checkmate_agents.models import Model, ModelRequest, ReplayModel
+from checkmate_agents.models import Model, ModelRequest
+from checkmate_agents.roster import charter_families  # noqa: F401  (re-exported)
 from checkmate_agents.store import ArtifactStore
 
 
@@ -106,16 +108,8 @@ def plan(charter: Charter, only: list[str] | None = None) -> list[Role]:
     return ordered
 
 
-def charter_families(charter: Charter) -> set[str]:
-    """Every model family the charter's supervisor, owners and checkers use."""
-    families = {charter.supervisor.model.family}
-    for r in charter.roles:
-        families |= {r.owner.model.family, r.checker.model.family}
-    return families
-
-
-def models_for(scenario: Scenario, charter: Charter) -> dict[str, Model]:
-    return {f: ReplayModel(scenario.replies, family=f) for f in sorted(charter_families(charter))}
+def replay_roster(scenario: Scenario) -> roster_mod.Roster:
+    return roster_mod.replay(scenario.replies, charter_families(scenario.charter()))
 
 
 def _owner_prompt(task: str) -> str:
@@ -284,16 +278,12 @@ def start_run(
     ws: Workspace,
     scenario_path: str | Path,
     on_event=None,
-    models: dict[str, Model] | None = None,
-    mode: str = "replay",
+    roster: roster_mod.Roster | None = None,
 ) -> str:
-    """Start a run. ``mode`` is recorded so a later send-back reruns on the same kind of
-    model: a live run is never quietly re-run on recorded replies."""
-    if mode not in ("replay", "live"):
-        raise RunError(f"unknown model mode {mode!r}")
-    if mode == "live" and models is None:
-        raise RunError("a live run needs its models")
+    """Start a run on ``roster`` (recorded replies by default). The roster's mode is
+    recorded so a later send-back reruns on the same kind of model."""
     scenario = load_scenario(scenario_path)
+    roster = roster or replay_roster(scenario)
     charter = scenario.charter()
     roles = plan(charter, scenario.tasks)
     run_id = ws.new_run_id()
@@ -309,7 +299,7 @@ def start_run(
                 "charter_hash": sha256_text(scenario.charter_path.read_text()),
                 "brief": ws.store.put_text(scenario.brief),
                 "tasks": [r.name for r in roles],
-                "models": mode,
+                "models": roster.mode,
             },
         )
     )
@@ -322,7 +312,7 @@ def start_run(
                 task=role.name,
             )
         )
-    models = models or models_for(scenario, charter)
+    models = dict(roster.models)
     for role in roles:
         run_task(ws, run_id, scenario, role, models, on_event=on_event)
     exported = export_packet(ws, run_id)
@@ -336,16 +326,19 @@ def rerun_task(
     task: str,
     note: str,
     on_event=None,
-    models: dict[str, Model] | None = None,
+    roster: roster_mod.Roster | None = None,
 ) -> str:
     """Person sent a task back with a note: the owner tries again with the note in context.
-    A run started on live models must be given live models again."""
+    The rerun uses the same kind of models as the run."""
     from checkmate_agents.state import run_state
 
     state = run_state(ws.ledger, run_id)
-    if models is None and state.mode == "live":
-        raise RunError(f"{run_id} ran on live models; send it back with live models")
     scenario = load_scenario(state.scenario)
+    roster = roster or (replay_roster(scenario) if state.mode == roster_mod.REPLAY else None)
+    if roster is None or roster.mode != state.mode:
+        raise RunError(
+            f"{run_id} ran on {state.mode} models; send it back with {state.mode} models"
+        )
     charter = scenario.charter()
     role = charter.role(task)
     next_attempt = state.tasks[task].attempts + 1
@@ -354,7 +347,7 @@ def rerun_task(
         run_id,
         scenario,
         role,
-        models or models_for(scenario, charter),
+        dict(roster.models),
         first_attempt=next_attempt,
         note=note,
         on_event=on_event,

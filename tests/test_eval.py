@@ -20,7 +20,7 @@ def test_eval_set_has_ten_briefs_half_seeded():
 
 
 def test_replay_checker_suite_passes_the_gate():
-    r = ev.checker_suite(EVAL_SET, lambda f: ev.replay_models(f)["family-b"])
+    r = ev.checker_suite(EVAL_SET, lambda f: ev.replay_roster(f).model("family-b"))
     assert r.passed, r.failures
     assert r.metrics["catch_rate"] == 1.0
     assert r.metrics["false_send_back_rate"] == 0.0
@@ -37,8 +37,8 @@ def test_rubber_stamp_checker_fails_the_gate():
 
 
 def test_loop_beats_single_pass_baseline_on_replay():
-    loop = ev.loop_suite(EVAL_SET, ev.replay_models)
-    base = ev.baseline_suite(EVAL_SET, lambda f: ev.replay_models(f)["family-a"])
+    loop = ev.loop_suite(EVAL_SET, ev.replay_roster)
+    base = ev.baseline_suite(EVAL_SET, lambda f: ev.replay_roster(f).model("family-a"))
     assert loop.metrics["accepted_with_defect"] == 0
     assert base.metrics["accepted_with_defect"] == 5
     assert loop.metrics["rework_loops"] == 5

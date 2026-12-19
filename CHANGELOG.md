@@ -9,9 +9,12 @@
 - `--checker-family same` to compare a same-family checker against the cross-family default.
 - Deterministic `CONTRADICTORY_SCOPE` check.
 - DR-002 on eval design; `docs/evals.md`.
+- `review --send-back ... --live --spend-cap`: rerun a live run's task on live models.
 
 ### Changed
 
+- A run records whether it used recorded or live models (`roster.py` builds the family-to-model map for run, send-back and eval). Sending a live run back without live models is refused before anything is written; previously it re-ran on recorded replies with no spend cap.
+- A person's send-back starts a fresh set of rework rounds (now covered by a test).
 - An owner call over the role's token budget, or an owner model failure, now escalates the task instead of raising.
 - The checker refuses a request over its token budget before calling the model.
 

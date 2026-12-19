@@ -26,10 +26,11 @@ from pathlib import Path
 
 import yaml
 
+from checkmate_agents import roster
 from checkmate_agents.artifacts import ArtifactParseError, ScopeArtifact, parse_reply
 from checkmate_agents.checker import ScopeChecker, Verdict, deterministic_scope_checks
 from checkmate_agents.engine import Workspace, load_scenario, start_run
-from checkmate_agents.models import Model, ModelReply, ModelRequest, ReplayModel
+from checkmate_agents.models import ModelReply, ModelRequest
 from checkmate_agents.state import run_state
 
 THRESHOLDS = {"catch_rate_min": 0.90, "false_send_back_max": 0.10, "cost_per_packet_max": 0.50}
@@ -90,8 +91,8 @@ class StubModel:
         return ModelReply(json.dumps({"verdict": self.verdict, "findings": []}))
 
 
-def replay_models(folder: Path) -> dict[str, Model]:
-    return {f: ReplayModel(folder / "replies", family=f) for f in ("family-a", "family-b")}
+def replay_roster(folder: Path) -> roster.Roster:
+    return roster.replay(folder / "replies", {"family-a", "family-b"})
 
 
 # ---- results -----------------------------------------------------------------------
@@ -190,7 +191,7 @@ def checker_suite(
     return res
 
 
-def loop_suite(eval_set: Path, models_for_brief, mode: str = "replay") -> SuiteResult:
+def loop_suite(eval_set: Path, roster_for_brief, mode: str = "replay") -> SuiteResult:
     """Full owner/checker loop per brief; each accepted packet is graded."""
     res = SuiteResult("loop", mode, "cross")
     with tempfile.TemporaryDirectory() as tmp:
@@ -198,7 +199,7 @@ def loop_suite(eval_set: Path, models_for_brief, mode: str = "replay") -> SuiteR
             gold = Gold.load(folder)
             ws = Workspace(Path(tmp) / gold.id)
             try:
-                run_id = start_run(ws, folder, models=models_for_brief(folder))
+                run_id = start_run(ws, folder, roster=roster_for_brief(folder))
                 st = run_state(ws.ledger, run_id)
                 task = st.tasks["scope"]
                 left: list[str] = []

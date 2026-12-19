@@ -124,7 +124,21 @@ def test_owner_model_failure_escalates_the_task(ws, make_scenario):
         "family-a": Down(),
         "family-b": ReplayModel(scenario / "replies", family="family-b"),
     }
-    run_id = start_run(ws, scenario, models=models)
+    from checkmate_agents.roster import LIVE, Roster
+
+    run_id = start_run(ws, scenario, roster=Roster(LIVE, models))
     esc = [e for e in ws.ledger.events(run_id) if e.kind == "task_escalated"]
     assert esc and "owner model unavailable" in esc[0].payload["reason"]
     assert "test-key" not in esc[0].payload["reason"]
+
+
+def test_roster_live_records_mode_and_same_family_swaps_every_family():
+    from checkmate_agents.roster import LIVE, Roster, live
+
+    env = ENV | {k.replace("_A_", "_B_"): v for k, v in ENV.items()}
+    r = live({"family-a", "family-b"}, 1.0, env)
+    assert r.mode == LIVE and r.meter is not None and set(r.models) == {"family-a", "family-b"}
+    same = r.answered_by("family-a")
+    assert same.model("family-b") is r.model("family-a") and same.mode == LIVE
+    with pytest.raises(ValueError):
+        Roster("cloud", r.models)

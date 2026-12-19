@@ -108,7 +108,8 @@ def test_person_send_back_starts_fresh_rework_rounds(ws, make_scenario, demo_rep
 
 
 def test_live_run_is_never_sent_back_on_replay(ws, make_scenario, demo_replies):
-    from checkmate_agents.engine import load_scenario, models_for
+    from checkmate_agents.engine import load_scenario, replay_roster
+    from checkmate_agents.roster import LIVE, Roster
 
     scenario = make_scenario(
         {
@@ -131,15 +132,15 @@ def test_live_run_is_never_sent_back_on_replay(ws, make_scenario, demo_replies):
             calls.append(self.family)
             return self.inner.complete(*a, **kw)
 
-    live = {f: Counting(m) for f, m in models_for(sc, sc.charter()).items()}
-    run_id = start_run(ws, scenario, models=live, mode="live")
+    live = Roster(LIVE, {f: Counting(m) for f, m in replay_roster(sc).models.items()})
+    run_id = start_run(ws, scenario, roster=live)
     assert run_state(ws.ledger, run_id).mode == "live"
     before = len(ws.ledger.events(run_id))
     with pytest.raises(GateError, match="live models"):
         send_back(ws, run_id, "scope", "add data retention", "Smith")
     assert len(ws.ledger.events(run_id)) == before  # refused before anything was written
     calls.clear()
-    assert send_back(ws, run_id, "scope", "add data retention", "Smith", models=live) == "passed"
+    assert send_back(ws, run_id, "scope", "add data retention", "Smith", roster=live) == "passed"
     assert calls, "the rerun used the live models it was given"
 
 

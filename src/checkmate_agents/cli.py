@@ -10,13 +10,15 @@ import subprocess
 import sys
 from pathlib import Path
 
+from checkmate_agents import roster as rosters
 from checkmate_agents.brand import CLI_NAME, PRODUCT_NAME, TAGLINE
 from checkmate_agents.charter import CharterError
-from checkmate_agents.engine import RunError, Workspace, charter_families, start_run
+from checkmate_agents.engine import RunError, Workspace, start_run
 from checkmate_agents.gate import GateError, approval_status, approve, release, send_back, stop
 from checkmate_agents.ledger import Event
 from checkmate_agents.live import LiveConfigError
 from checkmate_agents.models import ReplayMissing
+from checkmate_agents.roster import charter_families
 from checkmate_agents.state import run_state
 
 _COLOR = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
@@ -99,13 +101,6 @@ def print_event(e: Event) -> None:
             print(f"  packet ready: runs/{e.run_id}/packet/{name}")
 
 
-def _live(charter_families: set[str], cap: float):
-    from checkmate_agents.live import SpendMeter, live_models
-
-    meter = SpendMeter(cap)
-    return live_models(charter_families, meter), meter
-
-
 def _print_calls(meter) -> None:
     for c in meter.calls:
         print(
@@ -122,23 +117,16 @@ def cmd_run(args) -> int:
     from checkmate_agents.engine import load_scenario
 
     ws = Workspace(args.workdir)
-    meter = None
-    models = None
+    roster = None
     try:
         if args.live:
             charter = load_scenario(args.scenario).charter()
-            models, meter = _live(charter_families(charter), args.spend_cap)
-        run_id = start_run(
-            ws,
-            args.scenario,
-            on_event=print_event,
-            models=models,
-            mode="live" if args.live else "replay",
-        )
+            roster = rosters.live(charter_families(charter), args.spend_cap)
+        run_id = start_run(ws, args.scenario, on_event=print_event, roster=roster)
     finally:
         ws.close()
-    if meter is not None:
-        _print_calls(meter)
+    if roster is not None:
+        _print_calls(roster.meter)
     print(f"\nnext: {CLI_NAME} review {run_id}")
     return 0
 
@@ -152,17 +140,17 @@ def cmd_eval(args) -> int:
     suites = ["checker", "loop", "baseline"] if args.suite == "all" else [args.suite]
     meter = None
     if args.live:
-        live, meter = _live({"family-a", "family-b"}, args.spend_cap)
-        owner = live["family-a"]
-        checker = live["family-a" if args.checker_family == "same" else "family-b"]
+        roster = rosters.live({"family-a", "family-b"}, args.spend_cap)
+        meter = roster.meter
+        loop_roster = roster.answered_by("family-a") if args.checker_family == "same" else roster
+        owner = roster.model("family-a")
+        checker = loop_roster.model("family-b")
 
         def checker_for(_):
             return checker
 
-        def models_for(_):
-            if args.checker_family == "same":
-                return {"family-a": owner, "family-b": owner}
-            return live
+        def roster_for(_):
+            return loop_roster
 
         def owner_for(_):
             return owner
@@ -171,12 +159,12 @@ def cmd_eval(args) -> int:
     else:
 
         def checker_for(folder):
-            return ev.replay_models(folder)["family-b"]
+            return ev.replay_roster(folder).model("family-b")
 
-        models_for = ev.replay_models
+        roster_for = ev.replay_roster
 
         def owner_for(folder):
-            return ev.replay_models(folder)["family-a"]
+            return ev.replay_roster(folder).model("family-a")
 
         mode = "replay"
     results = []
@@ -184,7 +172,7 @@ def cmd_eval(args) -> int:
         if suite == "checker":
             r = ev.checker_suite(eval_set, checker_for, mode, args.checker_family)
         elif suite == "loop":
-            r = ev.loop_suite(eval_set, models_for, mode)
+            r = ev.loop_suite(eval_set, roster_for, mode)
         else:
             r = ev.baseline_suite(eval_set, owner_for, mode)
         results.append(r)
@@ -252,20 +240,20 @@ def cmd_review(args) -> int:
             )
             print(dim(f"  approval record: runs/{args.run}/approval.json"))
         elif decision == "send_back":
-            models = meter = None
+            roster = None
             if args.live:
                 from checkmate_agents.engine import load_scenario
                 from checkmate_agents.state import run_state
 
                 scenario = load_scenario(run_state(ws.ledger, args.run).scenario)
-                models, meter = _live(charter_families(scenario.charter()), args.spend_cap)
+                roster = rosters.live(charter_families(scenario.charter()), args.spend_cap)
             outcome = send_back(
-                ws, args.run, args.task, note, who, on_event=print_event, models=models
+                ws, args.run, args.task, note, who, on_event=print_event, roster=roster
             )
             print(amber(f"\nSENT BACK by {who}: {note}"))
             print(f"task {args.task}: {outcome}")
-            if meter is not None:
-                _print_calls(meter)
+            if roster is not None:
+                _print_calls(roster.meter)
         else:
             stop(ws, args.run, who, args.reason or "")
             print(red(f"\nSTOPPED by {who}. No further model calls for {args.run}."))
