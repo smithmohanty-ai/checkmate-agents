@@ -93,6 +93,20 @@ def test_person_send_back_reaches_owner_with_note(ws, make_scenario, demo_replie
     assert run_state(ws.ledger, run_id).status == "awaiting review"
 
 
+def test_person_send_back_starts_fresh_rework_rounds(ws, make_scenario, demo_replies):
+    """Decision: a person's note changes the brief, so the checker gets the full rework
+    allowance again rather than escalating on the first send-back."""
+    scenario = make_scenario(
+        {"scope-owner": [demo_replies["bad"]] * 6, "scope-checker": [None] * 6}
+    )
+    run_id = start_run(ws, scenario)
+    assert run_state(ws.ledger, run_id).tasks["scope"].status == "escalated"
+    send_back(ws, run_id, "scope", "add data retention", "Smith")
+    assert run_state(ws.ledger, run_id).tasks["scope"].status == "escalated"
+    submitted = [e.attempt for e in ws.ledger.events(run_id) if e.kind == "owner_submitted"]
+    assert submitted == [1, 2, 3, 4, 5, 6]  # three tries before, three fresh tries after
+
+
 def test_live_run_is_never_sent_back_on_replay(ws, make_scenario, demo_replies):
     from checkmate_agents.engine import load_scenario, models_for
 

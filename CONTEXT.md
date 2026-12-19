@@ -49,7 +49,7 @@ A checker or person returning an artifact to its owner with reasons.
 _Avoid_: rejection, retry, bounce
 
 **Rework round**:
-One owner revision after a checker send-back. Capped per task; past the cap the task escalates.
+One owner revision after a checker send-back. Capped per task; past the cap the task escalates. A person's send-back starts a fresh allowance, because the note changes the brief.
 _Avoid_: loop, iteration, retry
 
 **Escalation**:
