@@ -1,0 +1,96 @@
+{
+  "note": "Recorded scope with a seeded unsupported_number.",
+  "usage": {
+    "input_tokens": 1400,
+    "output_tokens": 600,
+    "cost_usd": 0.0,
+    "latency_ms": 0
+  },
+  "reply": {
+    "title": "Fernhill Supply Co. contract renewal reminders: pilot scope",
+    "in_scope": [
+      "Read each supplier contract and find its renewal and notice terms",
+      "Compute the last day to give notice for each contract",
+      "Remind the contract owner 60 days before that day",
+      "List contracts whose notice day has passed"
+    ],
+    "out_of_scope": [
+      "Drafting new contracts",
+      "Price negotiation"
+    ],
+    "requirements": [
+      {
+        "id": "REQ-01",
+        "text": "Read each supplier contract and find its renewal and notice terms"
+      },
+      {
+        "id": "REQ-02",
+        "text": "Compute the last day to give notice for each contract for 98% of contracts"
+      },
+      {
+        "id": "REQ-03",
+        "text": "Remind the contract owner 60 days before that day"
+      },
+      {
+        "id": "REQ-04",
+        "text": "List contracts whose notice day has passed"
+      },
+      {
+        "id": "REQ-05",
+        "text": "The system never sends notice to a supplier"
+      },
+      {
+        "id": "REQ-06",
+        "text": "Contract owners confirm each computed date"
+      }
+    ],
+    "acceptance_checks": [
+      {
+        "id": "AC-01",
+        "covers": [
+          "REQ-01"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: read each supplier contract and find its renewal and notice terms"
+      },
+      {
+        "id": "AC-02",
+        "covers": [
+          "REQ-02"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: compute the last day to give notice for each contract"
+      },
+      {
+        "id": "AC-03",
+        "covers": [
+          "REQ-03"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: remind the contract owner 60 days before that day"
+      },
+      {
+        "id": "AC-04",
+        "covers": [
+          "REQ-04"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: list contracts whose notice day has passed"
+      },
+      {
+        "id": "AC-05",
+        "covers": [
+          "REQ-05"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: the system never sends notice to a supplier"
+      },
+      {
+        "id": "AC-06",
+        "covers": [
+          "REQ-06"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: contract owners confirm each computed date"
+      }
+    ],
+    "assumptions": [
+      "Source documents arrive by email or a shared folder"
+    ],
+    "uncertainty_flags": []
+  }
+}

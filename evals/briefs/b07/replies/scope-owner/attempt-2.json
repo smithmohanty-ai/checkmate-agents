@@ -1,0 +1,96 @@
+{
+  "note": "Recorded fixed scope.",
+  "usage": {
+    "input_tokens": 1400,
+    "output_tokens": 600,
+    "cost_usd": 0.0,
+    "latency_ms": 0
+  },
+  "reply": {
+    "title": "Fernhill Supply Co. purchase requisition approvals: pilot scope",
+    "in_scope": [
+      "Read each requisition and pick the approver from the spending matrix",
+      "Send the requisition to that approver with a summary",
+      "Remind approvers about requests waiting more than two days",
+      "Show the requester where their request is"
+    ],
+    "out_of_scope": [
+      "Creating purchase orders",
+      "Supplier selection"
+    ],
+    "requirements": [
+      {
+        "id": "REQ-01",
+        "text": "Read each requisition and pick the approver from the spending matrix"
+      },
+      {
+        "id": "REQ-02",
+        "text": "Send the requisition to that approver with a summary"
+      },
+      {
+        "id": "REQ-03",
+        "text": "Remind approvers about requests waiting more than two days"
+      },
+      {
+        "id": "REQ-04",
+        "text": "Show the requester where their request is"
+      },
+      {
+        "id": "REQ-05",
+        "text": "The system never approves a requisition"
+      },
+      {
+        "id": "REQ-06",
+        "text": "The spending matrix is read from finance's master copy only"
+      }
+    ],
+    "acceptance_checks": [
+      {
+        "id": "AC-01",
+        "covers": [
+          "REQ-01"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: read each requisition and pick the approver from the spending matrix"
+      },
+      {
+        "id": "AC-02",
+        "covers": [
+          "REQ-02"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: send the requisition to that approver with a summary"
+      },
+      {
+        "id": "AC-03",
+        "covers": [
+          "REQ-03"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: remind approvers about requests waiting more than two days"
+      },
+      {
+        "id": "AC-04",
+        "covers": [
+          "REQ-04"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: show the requester where their request is"
+      },
+      {
+        "id": "AC-05",
+        "covers": [
+          "REQ-05"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: the system never approves a requisition"
+      },
+      {
+        "id": "AC-06",
+        "covers": [
+          "REQ-06"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: the spending matrix is read from finance's master copy only"
+      }
+    ],
+    "assumptions": [
+      "Source documents arrive by email or a shared folder"
+    ],
+    "uncertainty_flags": []
+  }
+}

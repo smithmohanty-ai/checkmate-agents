@@ -93,6 +93,57 @@ def test_person_send_back_reaches_owner_with_note(ws, make_scenario, demo_replie
     assert run_state(ws.ledger, run_id).status == "awaiting review"
 
 
+def test_person_send_back_starts_fresh_rework_rounds(ws, make_scenario, demo_replies):
+    """Decision: a person's note changes the brief, so the checker gets the full rework
+    allowance again rather than escalating on the first send-back."""
+    scenario = make_scenario(
+        {"scope-owner": [demo_replies["bad"]] * 6, "scope-checker": [None] * 6}
+    )
+    run_id = start_run(ws, scenario)
+    assert run_state(ws.ledger, run_id).tasks["scope"].status == "escalated"
+    send_back(ws, run_id, "scope", "add data retention", "Smith")
+    assert run_state(ws.ledger, run_id).tasks["scope"].status == "escalated"
+    submitted = [e.attempt for e in ws.ledger.events(run_id) if e.kind == "owner_submitted"]
+    assert submitted == [1, 2, 3, 4, 5, 6]  # three tries before, three fresh tries after
+
+
+def test_live_run_is_never_sent_back_on_replay(ws, make_scenario, demo_replies):
+    from checkmate_agents.engine import load_scenario, replay_roster
+    from checkmate_agents.roster import LIVE, Roster
+
+    scenario = make_scenario(
+        {
+            "scope-owner": [demo_replies["bad"], demo_replies["good"], demo_replies["good"]],
+            "scope-checker": [None, demo_replies["pass"], demo_replies["pass"]],
+        }
+    )
+    sc = load_scenario(scenario)
+    calls = []
+
+    class Counting:
+        def __init__(self, inner):
+            self.inner = inner
+            self.family = inner.family
+
+        def __getattr__(self, name):
+            return getattr(self.inner, name)
+
+        def complete(self, *a, **kw):
+            calls.append(self.family)
+            return self.inner.complete(*a, **kw)
+
+    live = Roster(LIVE, {f: Counting(m) for f, m in replay_roster(sc).models.items()})
+    run_id = start_run(ws, scenario, roster=live)
+    assert run_state(ws.ledger, run_id).mode == "live"
+    before = len(ws.ledger.events(run_id))
+    with pytest.raises(GateError, match="live models"):
+        send_back(ws, run_id, "scope", "add data retention", "Smith")
+    assert len(ws.ledger.events(run_id)) == before  # refused before anything was written
+    calls.clear()
+    assert send_back(ws, run_id, "scope", "add data retention", "Smith", roster=live) == "passed"
+    assert calls, "the rerun used the live models it was given"
+
+
 def test_cli_end_to_end(tmp_path, capsys):
     work = tmp_path / "w"
     work.mkdir()

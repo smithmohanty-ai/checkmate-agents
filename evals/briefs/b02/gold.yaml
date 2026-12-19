@@ -1,0 +1,15 @@
+id: b02
+title: freight claim intake
+defect: null
+case: A10-07
+expect_codes: []
+must_cover:
+- carrier
+- deadline
+- claim letter
+- days left
+- photos
+- signs
+out_of_scope:
+- Negotiating settlements
+- Changing carrier contracts

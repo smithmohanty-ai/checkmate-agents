@@ -1,0 +1,5 @@
+# Eval brief b10: supplier certificate tracking
+brief: brief.md
+charter: ../../org.yaml
+replies: replies
+tasks: [scope]

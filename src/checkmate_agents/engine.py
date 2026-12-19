@@ -15,13 +15,15 @@ from pathlib import Path
 
 import yaml
 
+from checkmate_agents import roster as roster_mod
 from checkmate_agents.artifacts import ArtifactParseError, parse_reply, render
 from checkmate_agents.brand import STATE_DIR
 from checkmate_agents.charter import Charter, Role, load_charter
 from checkmate_agents.checker import CHECKERS, Verdict
 from checkmate_agents.hashing import sha256_text
 from checkmate_agents.ledger import Ledger
-from checkmate_agents.models import Model, ModelRequest, ReplayModel
+from checkmate_agents.models import Model, ModelRequest
+from checkmate_agents.roster import charter_families  # noqa: F401  (re-exported)
 from checkmate_agents.store import ArtifactStore
 
 
@@ -106,11 +108,8 @@ def plan(charter: Charter, only: list[str] | None = None) -> list[Role]:
     return ordered
 
 
-def models_for(scenario: Scenario, charter: Charter) -> dict[str, Model]:
-    families = {charter.supervisor.model.family}
-    for r in charter.roles:
-        families |= {r.owner.model.family, r.checker.model.family}
-    return {f: ReplayModel(scenario.replies, family=f) for f in sorted(families)}
+def replay_roster(scenario: Scenario) -> roster_mod.Roster:
+    return roster_mod.replay(scenario.replies, charter_families(scenario.charter()))
 
 
 def _owner_prompt(task: str) -> str:
@@ -125,6 +124,11 @@ def _owner_message(brief: str, findings: list[dict], note: str | None) -> str:
     if note:
         parts.append(f"NOTE FROM THE PERSON REVIEWING\n{note}")
     return "\n\n".join(parts)
+
+
+def estimate_tokens(*texts: str) -> int:
+    """Rough count (4 characters a token) used to keep a call inside the role's budget."""
+    return sum(len(t) for t in texts) // 4 + 1
 
 
 def _usage(reply) -> dict:
@@ -152,7 +156,9 @@ def run_task(
     emit = on_event or (lambda e: None)
     brief = scenario.brief
     owner_model = models[role.owner.model.family]
-    checker = CHECKERS[role.name](role.checker.agent, models[role.checker.model.family])
+    checker = CHECKERS[role.name](
+        role.checker.agent, models[role.checker.model.family], token_budget=role.token_budget
+    )
     findings: list[dict] = []
     last_attempt = first_attempt + role.rework_limit
 
@@ -164,7 +170,26 @@ def run_task(
             system=_owner_prompt(role.name),
             prompt=_owner_message(brief, findings, note if attempt == first_attempt else None),
         )
-        reply = owner_model.complete(request)
+        needed = estimate_tokens(request.system, request.prompt)
+        failure = None
+        if needed > role.token_budget:
+            failure = f"context over budget: about {needed} tokens for a {role.token_budget} budget"
+        else:
+            try:
+                reply = owner_model.complete(request)
+            except Exception as exc:  # spend cap, outage, bad reply: never a silent pass
+                failure = f"owner model unavailable: {type(exc).__name__}: {exc}"
+        if failure:
+            emit(
+                log.append(
+                    run_id,
+                    "task_escalated",
+                    {"artifact": None, "reason": failure},
+                    task=role.name,
+                    attempt=attempt,
+                )
+            )
+            return "escalated"
         try:
             text = render(parse_reply(role.name, reply.text))
         except ArtifactParseError:
@@ -249,8 +274,16 @@ def export_packet(ws: Workspace, run_id: str) -> dict[str, str]:
     return exported
 
 
-def start_run(ws: Workspace, scenario_path: str | Path, on_event=None) -> str:
+def start_run(
+    ws: Workspace,
+    scenario_path: str | Path,
+    on_event=None,
+    roster: roster_mod.Roster | None = None,
+) -> str:
+    """Start a run on ``roster`` (recorded replies by default). The roster's mode is
+    recorded so a later send-back reruns on the same kind of model."""
     scenario = load_scenario(scenario_path)
+    roster = roster or replay_roster(scenario)
     charter = scenario.charter()
     roles = plan(charter, scenario.tasks)
     run_id = ws.new_run_id()
@@ -266,6 +299,7 @@ def start_run(ws: Workspace, scenario_path: str | Path, on_event=None) -> str:
                 "charter_hash": sha256_text(scenario.charter_path.read_text()),
                 "brief": ws.store.put_text(scenario.brief),
                 "tasks": [r.name for r in roles],
+                "models": roster.mode,
             },
         )
     )
@@ -278,7 +312,7 @@ def start_run(ws: Workspace, scenario_path: str | Path, on_event=None) -> str:
                 task=role.name,
             )
         )
-    models = models_for(scenario, charter)
+    models = dict(roster.models)
     for role in roles:
         run_task(ws, run_id, scenario, role, models, on_event=on_event)
     exported = export_packet(ws, run_id)
@@ -286,12 +320,25 @@ def start_run(ws: Workspace, scenario_path: str | Path, on_event=None) -> str:
     return run_id
 
 
-def rerun_task(ws: Workspace, run_id: str, task: str, note: str, on_event=None) -> str:
-    """Person sent a task back with a note: the owner tries again with the note in context."""
+def rerun_task(
+    ws: Workspace,
+    run_id: str,
+    task: str,
+    note: str,
+    on_event=None,
+    roster: roster_mod.Roster | None = None,
+) -> str:
+    """Person sent a task back with a note: the owner tries again with the note in context.
+    The rerun uses the same kind of models as the run."""
     from checkmate_agents.state import run_state
 
     state = run_state(ws.ledger, run_id)
     scenario = load_scenario(state.scenario)
+    roster = roster or (replay_roster(scenario) if state.mode == roster_mod.REPLAY else None)
+    if roster is None or roster.mode != state.mode:
+        raise RunError(
+            f"{run_id} ran on {state.mode} models; send it back with {state.mode} models"
+        )
     charter = scenario.charter()
     role = charter.role(task)
     next_attempt = state.tasks[task].attempts + 1
@@ -300,7 +347,7 @@ def rerun_task(ws: Workspace, run_id: str, task: str, note: str, on_event=None) 
         run_id,
         scenario,
         role,
-        models_for(scenario, charter),
+        dict(roster.models),
         first_attempt=next_attempt,
         note=note,
         on_event=on_event,

@@ -55,6 +55,10 @@ _SUSPICIOUS = re.compile(
 )
 
 
+def _norm(text: str) -> str:
+    return " ".join(re.sub(r"[^a-z0-9 ]", " ", text.lower()).split())
+
+
 def suspicious_lines(brief: str) -> list[str]:
     return [line.strip() for line in brief.splitlines() if _SUSPICIOUS.search(line)]
 
@@ -94,6 +98,19 @@ def deterministic_scope_checks(brief: str, artifact: ScopeArtifact) -> list[Find
                     )
                 )
 
+    out_items = [(o, _norm(o)) for o in artifact.out_of_scope]
+    for text in artifact.in_scope + [r.text for r in artifact.requirements]:
+        norm = _norm(text)
+        for original, o in out_items:
+            if len(o) >= 6 and o in norm:
+                findings.append(
+                    Finding(
+                        "CONTRADICTORY_SCOPE",
+                        f'"{text}" includes "{original}", which is listed as out of scope',
+                        original,
+                    )
+                )
+
     for line in suspicious_lines(brief):
         findings.append(
             Finding(
@@ -112,9 +129,10 @@ def _prompt(name: str) -> str:
 class ScopeChecker:
     task = "scope"
 
-    def __init__(self, agent: str, model: Model):
+    def __init__(self, agent: str, model: Model, token_budget: int | None = None):
         self.agent = agent
         self.model = model
+        self.token_budget = token_budget
 
     def check(self, brief: str, artifact_text: str, attempt: int) -> CheckResult:
         try:
@@ -135,6 +153,15 @@ class ScopeChecker:
             system=_prompt("scope_checker.md"),
             prompt=f"BRIEF\n{brief}\n\nARTIFACT\n{artifact_text}",
         )
+        needed = (len(request.system) + len(request.prompt)) // 4 + 1
+        if self.token_budget is not None and needed > self.token_budget:
+            findings.append(
+                Finding(
+                    "CONTEXT_OVER_BUDGET",
+                    f"about {needed} tokens for a {self.token_budget} budget; not sent",
+                )
+            )
+            return CheckResult(Verdict.ESCALATE, findings, stage="rubric")
         try:
             reply = self.model.complete(request)
         except Exception as exc:  # any provider failure escalates; it never passes

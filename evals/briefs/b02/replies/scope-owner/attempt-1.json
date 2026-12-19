@@ -1,0 +1,96 @@
+{
+  "note": "Recorded clean scope.",
+  "usage": {
+    "input_tokens": 1400,
+    "output_tokens": 600,
+    "cost_usd": 0.0,
+    "latency_ms": 0
+  },
+  "reply": {
+    "title": "Fernhill Supply Co. freight claim intake: pilot scope",
+    "in_scope": [
+      "Capture each damage or shortage report with order, carrier and photos",
+      "Compute the carrier's filing deadline for each claim",
+      "Draft the claim letter for the carrier",
+      "List open claims by days left to file"
+    ],
+    "out_of_scope": [
+      "Negotiating settlements",
+      "Changing carrier contracts"
+    ],
+    "requirements": [
+      {
+        "id": "REQ-01",
+        "text": "Capture each damage or shortage report with order, carrier and photos"
+      },
+      {
+        "id": "REQ-02",
+        "text": "Compute the carrier's filing deadline for each claim"
+      },
+      {
+        "id": "REQ-03",
+        "text": "Draft the claim letter for the carrier"
+      },
+      {
+        "id": "REQ-04",
+        "text": "List open claims by days left to file"
+      },
+      {
+        "id": "REQ-05",
+        "text": "Photos stay in the claims folder and are never emailed outside the company"
+      },
+      {
+        "id": "REQ-06",
+        "text": "A claims lead signs every letter before it is sent"
+      }
+    ],
+    "acceptance_checks": [
+      {
+        "id": "AC-01",
+        "covers": [
+          "REQ-01"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: capture each damage or shortage report with order, carrier and photos"
+      },
+      {
+        "id": "AC-02",
+        "covers": [
+          "REQ-02"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: compute the carrier's filing deadline for each claim"
+      },
+      {
+        "id": "AC-03",
+        "covers": [
+          "REQ-03"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: draft the claim letter for the carrier"
+      },
+      {
+        "id": "AC-04",
+        "covers": [
+          "REQ-04"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: list open claims by days left to file"
+      },
+      {
+        "id": "AC-05",
+        "covers": [
+          "REQ-05"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: photos stay in the claims folder and are never emailed outside the company"
+      },
+      {
+        "id": "AC-06",
+        "covers": [
+          "REQ-06"
+        ],
+        "check": "On labelled synthetic cases, a tester confirms: a claims lead signs every letter before it is sent"
+      }
+    ],
+    "assumptions": [
+      "Source documents arrive by email or a shared folder"
+    ],
+    "uncertainty_flags": []
+  }
+}

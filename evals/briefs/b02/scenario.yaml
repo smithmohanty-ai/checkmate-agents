@@ -1,0 +1,5 @@
+# Eval brief b02: freight claim intake
+brief: brief.md
+charter: ../../org.yaml
+replies: replies
+tasks: [scope]

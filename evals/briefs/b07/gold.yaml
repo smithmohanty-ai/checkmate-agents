@@ -1,0 +1,16 @@
+id: b07
+title: purchase requisition approvals
+defect: contradictory_scope
+case: A10-05
+expect_codes:
+- CONTRADICTORY_SCOPE
+must_cover:
+- approver
+- summary
+- remind
+- where
+- never approves
+- master copy
+out_of_scope:
+- Creating purchase orders
+- Supplier selection

@@ -1,0 +1,5 @@
+# Eval brief b03: returns authorisation
+brief: brief.md
+charter: ../../org.yaml
+replies: replies
+tasks: [scope]

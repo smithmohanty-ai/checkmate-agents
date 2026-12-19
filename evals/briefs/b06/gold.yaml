@@ -1,0 +1,16 @@
+id: b06
+title: cycle count variance
+defect: untraced_requirement
+case: A10-04
+expect_codes:
+- UNTRACED_REQUIREMENT
+must_cover:
+- variance
+- value
+- likely cause
+- closes
+- supervisor
+- counter names
+out_of_scope:
+- Replenishment
+- Slotting changes

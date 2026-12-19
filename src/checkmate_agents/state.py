@@ -21,6 +21,7 @@ class RunState:
     run_id: str
     status: str = "unknown"
     scenario: str = ""
+    mode: str = "replay"
     charter_path: str = ""
     tasks: dict[str, TaskState] = field(default_factory=dict)
     approval: dict | None = None
@@ -49,6 +50,7 @@ def run_state(ledger: Ledger, run_id: str) -> RunState:
             st.status = "running"
             st.scenario = p["scenario"]
             st.charter_path = p["charter"]
+            st.mode = p.get("models", "replay")
             for name in p["tasks"]:
                 st.tasks[name] = TaskState()
         elif e.kind == "owner_submitted":

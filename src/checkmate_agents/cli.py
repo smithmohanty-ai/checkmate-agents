@@ -10,12 +10,15 @@ import subprocess
 import sys
 from pathlib import Path
 
+from checkmate_agents import roster as rosters
 from checkmate_agents.brand import CLI_NAME, PRODUCT_NAME, TAGLINE
 from checkmate_agents.charter import CharterError
 from checkmate_agents.engine import RunError, Workspace, start_run
 from checkmate_agents.gate import GateError, approval_status, approve, release, send_back, stop
 from checkmate_agents.ledger import Event
+from checkmate_agents.live import LiveConfigError
 from checkmate_agents.models import ReplayMissing
+from checkmate_agents.roster import charter_families
 from checkmate_agents.state import run_state
 
 _COLOR = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
@@ -98,14 +101,93 @@ def print_event(e: Event) -> None:
             print(f"  packet ready: runs/{e.run_id}/packet/{name}")
 
 
+def _print_calls(meter) -> None:
+    for c in meter.calls:
+        print(
+            dim(
+                f"  call {c.agent} attempt {c.attempt} on {c.family}/{c.model}: "
+                f"{c.input_tokens:,} in / {c.output_tokens:,} out, {_money(c.cost_usd)}, "
+                f"{c.latency_ms / 1000:.1f}s"
+            )
+        )
+    print(f"spend: {_money(meter.spent_usd)} of a {_money(meter.cap_usd)} cap")
+
+
 def cmd_run(args) -> int:
+    from checkmate_agents.engine import load_scenario
+
     ws = Workspace(args.workdir)
+    roster = None
     try:
-        run_id = start_run(ws, args.scenario, on_event=print_event)
+        if args.live:
+            charter = load_scenario(args.scenario).charter()
+            roster = rosters.live(charter_families(charter), args.spend_cap)
+        run_id = start_run(ws, args.scenario, on_event=print_event, roster=roster)
     finally:
         ws.close()
+    if roster is not None:
+        _print_calls(roster.meter)
     print(f"\nnext: {CLI_NAME} review {run_id}")
     return 0
+
+
+def cmd_eval(args) -> int:
+    from datetime import UTC, datetime
+
+    from checkmate_agents import evaluation as ev
+
+    eval_set = Path(args.set)
+    suites = ["checker", "loop", "baseline"] if args.suite == "all" else [args.suite]
+    meter = None
+    if args.live:
+        roster = rosters.live({"family-a", "family-b"}, args.spend_cap)
+        meter = roster.meter
+        loop_roster = roster.answered_by("family-a") if args.checker_family == "same" else roster
+        owner = roster.model("family-a")
+        checker = loop_roster.model("family-b")
+
+        def checker_for(_):
+            return checker
+
+        def roster_for(_):
+            return loop_roster
+
+        def owner_for(_):
+            return owner
+
+        mode = "live"
+    else:
+
+        def checker_for(folder):
+            return ev.replay_roster(folder).model("family-b")
+
+        roster_for = ev.replay_roster
+
+        def owner_for(folder):
+            return ev.replay_roster(folder).model("family-a")
+
+        mode = "replay"
+    results = []
+    for suite in suites:
+        if suite == "checker":
+            r = ev.checker_suite(eval_set, checker_for, mode, args.checker_family)
+        elif suite == "loop":
+            r = ev.loop_suite(eval_set, roster_for, mode)
+        else:
+            r = ev.baseline_suite(eval_set, owner_for, mode)
+        results.append(r)
+        status = green("PASS") if r.passed else red("FAIL")
+        print(bold(f"{suite} ({mode})") + f"  {status}")
+        for k, v in r.metrics.items():
+            print(f"   {k:<28}{v}")
+        for f in r.failures:
+            print(red(f"   {f}"))
+    stem = f"{datetime.now(UTC):%Y%m%d-%H%M%S}-{mode}-{args.checker_family}"
+    j, m = ev.write_results(results, Path(args.out), stem)
+    print(f"\nresults: {j} and {m}")
+    if meter is not None:
+        print(f"spend: {_money(meter.spent_usd)} over {len(meter.calls)} calls")
+    return 0 if all(r.passed for r in results) else 1
 
 
 def _show_packet(ws: Workspace, run_id: str) -> None:
@@ -158,9 +240,20 @@ def cmd_review(args) -> int:
             )
             print(dim(f"  approval record: runs/{args.run}/approval.json"))
         elif decision == "send_back":
+            roster = None
+            if args.live:
+                from checkmate_agents.engine import load_scenario
+                from checkmate_agents.state import run_state
+
+                scenario = load_scenario(run_state(ws.ledger, args.run).scenario)
+                roster = rosters.live(charter_families(scenario.charter()), args.spend_cap)
+            outcome = send_back(
+                ws, args.run, args.task, note, who, on_event=print_event, roster=roster
+            )
             print(amber(f"\nSENT BACK by {who}: {note}"))
-            outcome = send_back(ws, args.run, args.task, note, who, on_event=print_event)
             print(f"task {args.task}: {outcome}")
+            if roster is not None:
+                _print_calls(roster.meter)
         else:
             stop(ws, args.run, who, args.reason or "")
             print(red(f"\nSTOPPED by {who}. No further model calls for {args.run}."))
@@ -268,7 +361,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("run", help="run a scenario folder (brief, charter, recorded replies)")
     p.add_argument("scenario", type=Path)
+    p.add_argument("--live", action="store_true", help="call configured models (see live.py)")
+    p.add_argument("--spend-cap", type=float, default=1.00, help="USD cap for --live runs")
     p.set_defaults(func=cmd_run)
+
+    p = sub.add_parser("eval", help="run the 10-brief eval: checker, loop and baseline suites")
+    p.add_argument("--set", default="evals/briefs", help="folder of eval briefs")
+    p.add_argument("--suite", choices=["checker", "loop", "baseline", "all"], default="all")
+    p.add_argument("--checker-family", choices=["cross", "same"], default="cross")
+    p.add_argument("--live", action="store_true", help="call configured models (see live.py)")
+    p.add_argument("--spend-cap", type=float, default=5.00, help="USD cap for --live runs")
+    p.add_argument("--out", default="evals/results", help="folder for the JSON and Markdown")
+    p.set_defaults(func=cmd_eval)
 
     p = sub.add_parser("review", help="show the packet and approve, send back or stop")
     p.add_argument("run")
@@ -278,6 +382,8 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--stop", action="store_true")
     p.add_argument("--task", default="scope", help="task to send back (default: scope)")
     p.add_argument("--reason", help="reason for stopping")
+    p.add_argument("--live", action="store_true", help="rerun a live run's task on live models")
+    p.add_argument("--spend-cap", type=float, default=1.00, help="USD cap for --live reruns")
     p.add_argument("--as", dest="as_", metavar="NAME", help="approver name (default: git user)")
     p.set_defaults(func=cmd_review)
 
@@ -325,7 +431,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return args.func(args)
-    except (GateError, RunError, CharterError, ReplayMissing, KeyError) as exc:
+    except (GateError, RunError, CharterError, ReplayMissing, KeyError, LiveConfigError) as exc:
         msg = exc.args[0] if isinstance(exc, KeyError) and exc.args else str(exc)
         print(red(f"error: {msg}"), file=sys.stderr)
         return 2

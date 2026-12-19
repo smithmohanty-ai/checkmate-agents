@@ -141,11 +141,13 @@ Results and recordings are kept in `.checkmate/console/`, which git ignores. The
 | `checkmate log <run>`      | List a run's ledger events                                                                           |
 | `checkmate serve`          | Serve the web view and its API on 127.0.0.1:8765                                                     |
 | `checkmate export <run>`   | Write a run as JSON for the key-free replay view                                                     |
+| `checkmate eval`           | Run the 10-brief eval: checker, loop and single-agent baseline; exit 1 when a gate fails             |
 
 ## Tests and eval cases
 
 ```bash
-uv run pytest -q          # 38 tests, offline, no keys
+uv run pytest -q          # 62 tests, offline, no keys
+uv run checkmate eval     # eval harness on recorded replies
 uv run ruff check .
 pnpm -C ui test:e2e       # browser replay test
 ```
@@ -164,18 +166,45 @@ Phase 1 cases from the eval set, all covered by tests:
 
 Also covered early: unsupported numbers (A10-06), instructions planted in the brief (A10-10, rule level only), person send-back with a note (A10-13), stop (A10-14), ledger tamper (A10-15) and checker outage (A10-17).
 
+## Eval and live models
+
+`checkmate eval` runs three suites over 10 briefs (5 clean, 5 with a seeded defect): the checker alone, the full owner and checker loop, and a single owner call with no checker. Gates: catch rate at least 90%, false send-back at most 10%, live cost per accepted packet at most $0.50. Design and the defect list: [DR-002](docs/decisions/DR-002-eval-design.md) and [docs/evals.md](docs/evals.md).
+
+| Suite (recorded replies)  | Catch rate | False send-back | Accepted with defect | Gate             |
+| ------------------------- | ---------- | --------------- | -------------------- | ---------------- |
+| checker                   | 100%       | 0%              | n/a                  | PASS             |
+| owner + checker loop      | n/a        | n/a             | 0 of 10              | PASS             |
+| single owner, no checker  | n/a        | n/a             | 5 of 10              | n/a              |
+| checker that always passes | 60%       | 0%              | n/a                  | FAIL (by design) |
+
+These numbers check the harness, not a model. **Live results are pending.** To run live, set two model families that speak the chat-completions format (any HTTPS endpoint), ideally from different vendors:
+
+```bash
+export CHECKMATE_FAMILY_A_BASE_URL=https://...   CHECKMATE_FAMILY_A_MODEL=...   CHECKMATE_FAMILY_A_API_KEY=...
+export CHECKMATE_FAMILY_A_PRICE_IN=...  CHECKMATE_FAMILY_A_PRICE_OUT=...           # USD per million tokens
+# same five for CHECKMATE_FAMILY_B_
+uv run checkmate eval --live --spend-cap 5
+uv run checkmate eval --live --suite checker --checker-family same
+uv run checkmate run examples/fernhill-onboarding --live --spend-cap 1
+uv run checkmate review run-0001 --send-back "add data retention" --live --spend-cap 1
+```
+
+A run records whether it used live or recorded models. Sending a live run back without `--live` is refused before anything is written, so a live run is never quietly re-run on recorded replies.
+
+Keep keys in your shell or a secret manager, never in the repo. Every live call logs tokens, cost and latency; the spend cap stops further calls, and a failed or over-budget call escalates the task instead of passing it.
+
 ## Known limits
 
-- Replies are recorded, so token counts, cost and latency in the demo are fixture values, not live measurements.
+- Without `--live`, replies are recorded, so token counts, cost and latency are fixture values, not live measurements.
 - Only the scope task has an owner, a checker and recorded replies. Criteria and risk pairs are in the charter but not yet runnable.
-- Catch rate and false send-back rate need the 10-brief eval set (phase 3); one planted mistake proves the path, not the rate.
+- Ten briefs give coarse rates: enough to fail a rubber-stamp checker, too few to rank two good ones.
 - The web view has no login. It listens on 127.0.0.1 only and refuses other hosts and origins; do not expose it on a network.
 - The ledger head is anchored in a file next to the packet, not signed. Someone who can rewrite both the database and that file can rewrite history.
 
 ## Roadmap
 
 - **Phase 2 (done):** the web view above: live org chart from the ledger, node details, review panel, key-free replay.
-- **Phase 3:** two real model vendors on different families, a 10-brief eval set, owner plus checker against a single agent, and same-family against cross-family checkers.
+- **Phase 3 (built, live run pending):** live adapter with spend cap, 10-brief eval set, owner plus checker against a single agent, and same-family against cross-family checkers.
 
 ## Renaming
 
